@@ -683,3 +683,5 @@
   .desk-matrix { border-top: 1px solid var(--mf-line); }
   .matrix-rows { overflow: visible; }
 }
+#railNote, #objKicker, span.last-evidence, .asset-row .detail, #approveReason { font-size: 12px; }
+.platform-strip .last-evidence { font-size: 12px; }

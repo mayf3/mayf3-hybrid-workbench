@@ -87,7 +87,7 @@
           </button>
           <div class="decision-body" ${open ? "" : "hidden"}>
             <div class="d-grid">
-              <div class="d-block"><h3>为什么现在</h3><p>${esc(d.why)}</p></div>
+              <div class="d-block"><h2>为什么现在</h2><p>${esc(d.why)}</p></div>
               <div class="d-block"><h3>影响</h3><p>${esc(d.impact)}</p></div>
               <div class="d-block"><h3>证据</h3><ul>${d.evidence.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>
               <div class="d-block"><h3>处理后</h3><p>${esc(d.after || "该门禁解除；审计记录保留，不会自动发布。")}</p></div>

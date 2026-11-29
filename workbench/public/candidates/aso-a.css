@@ -804,3 +804,5 @@
     display: none;
   }
 }
+/* V3.1 readability floor: 12px for visible meta/body labels */
+#sourceDetail { font-size: 12px; }

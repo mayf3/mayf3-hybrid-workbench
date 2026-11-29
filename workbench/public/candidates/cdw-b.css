@@ -325,7 +325,7 @@
 }
 
 .lane-table tbody tr:hover td { background: var(--mf-surface-hover); }
-.lane-table tbody tr.needs-action td:first-child { box-shadow: inset 2px 0 0 var(--mf-accent); }
+.lane-table tbody tr.needs-action td:first-child { background: var(--mf-attention-soft); }
 .lane-table tbody tr.needs-action .lane-platform { font-weight: 600; }
 
 .lane-platform { font-weight: 500; color: var(--mf-text-primary); white-space: nowrap; }
@@ -461,3 +461,5 @@
   .lane-table td[data-label]::before { content: attr(data-label); font-size: 10.5px; color: var(--mf-text-muted); }
   .lane-platform { font-size: 12px; margin-bottom: 3px; }
 }
+#railNote, #lineSub, td.lane-platform, .gdetail, .gname { font-size: 12px; }
+.gate-row .gdetail { font-size: 12px; }
