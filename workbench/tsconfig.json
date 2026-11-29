@@ -16,6 +16,8 @@
     ".storybook/**/*.tsx",
     "stories/**/*.ts",
     "stories/**/*.tsx",
-    "e2e/**/*.ts"
+    "e2e/**/*.ts",
+    "e2e-design/**/*.ts",
+    "playwright.design.config.ts"
   ]
 }

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDW · 发布台（Asset-first）</title>
+<link rel="stylesheet" href="/v3/foundation.css">
+<link rel="stylesheet" href="/candidates/base.css">
+<link rel="stylesheet" href="/candidates/cdw-a.css">
+</head>
+<body class="mf3 desk-app">
+<div class="desk-shell" id="app">
+  <header class="desk-top">
+    <div class="desk-brand">
+      <span class="desk-mark">CD</span>
+      <div>
+        <div class="desk-name">Creator Distribution</div>
+        <div class="desk-env">发布台 · 本地</div>
+      </div>
+    </div>
+    <div class="desk-top-mid">
+      <span class="preview-pill">预览数据 · 不连接真实服务</span>
+    </div>
+    <div class="desk-actions">
+      <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="refreshBtn">刷新</button>
+      <button class="mf3-btn mf3-btn-quiet mf3-btn-sm">发布报告</button>
+      <button class="mf3-icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+    </div>
+  </header>
+
+  <div class="desk-banner" id="bannerSlot"></div>
+
+  <main class="desk-main" id="deskMain">
+    <aside class="desk-rail" aria-label="期号队列">
+      <div class="rail-head">
+        <h2>期号</h2>
+        <button class="mf3-btn mf3-btn-secondary mf3-btn-sm" id="newRelease">新建</button>
+      </div>
+      <div class="ep-list" id="epList"></div>
+      <div class="rail-note" id="railNote"></div>
+    </aside>
+
+    <section class="desk-center" id="center">
+      <div id="zeroView" hidden></div>
+      <div id="packageView">
+        <header class="obj-head">
+          <div class="obj-number" id="objNumber">59</div>
+          <div class="obj-main">
+            <div class="obj-kicker" id="objKicker"></div>
+            <h1 class="obj-title" id="objTitle"></h1>
+            <div class="obj-meta" id="objMeta"></div>
+          </div>
+          <div class="obj-stage" id="objStage"></div>
+        </header>
+
+        <div class="obj-grid">
+          <figure class="cover" aria-label="封面预览（排版占位）">
+            <div class="cover-inner">
+              <div class="cover-ep" id="coverEp">EP59</div>
+              <div class="cover-title" id="coverTitle"></div>
+              <div class="cover-foot">用 AI 搞学术 · 播客</div>
+            </div>
+            <figcaption class="mf3-micro" id="coverCaption">封面 3000×3000 缺失 · 排版占位</figcaption>
+          </figure>
+
+          <div class="qa-panel">
+            <div class="qa-head">
+              <h2 class="mf3-h3">质量门禁</h2>
+              <span class="mf3-meta" id="qaSummary"></span>
+            </div>
+            <ul class="qa-list" id="qaList"></ul>
+            <div id="qaCallout"></div>
+          </div>
+        </div>
+
+        <div class="platform-strip" id="platformStrip"></div>
+
+        <section class="assets-block">
+          <div class="block-head">
+            <h2 class="mf3-h3">内容资产</h2>
+            <span class="mf3-meta" id="assetSummary"></span>
+          </div>
+          <div class="asset-list" id="assetList"></div>
+        </section>
+
+        <details class="mf3-details evidence-line">
+          <summary>制作与发布时间线</summary>
+          <div class="mf3-details-body">
+            <ol class="obj-timeline" id="objTimeline"></ol>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <aside class="desk-matrix" id="matrix" aria-label="发布矩阵">
+      <div class="matrix-head">
+        <h2 class="mf3-h3">发布矩阵</h2>
+        <span class="mf3-meta" id="matrixSummary"></span>
+      </div>
+      <div class="matrix-rows" id="matrixRows"></div>
+      <div class="matrix-foot">
+        <button class="mf3-btn mf3-btn-primary" id="approveBtn">审批并排期</button>
+        <p class="mf3-micro" id="approveReason"></p>
+      </div>
+    </aside>
+  </main>
+</div>
+<script src="/v3/app.js"></script>
+<script src="/v3/cdw-fixtures.js"></script>
+<script src="/candidates/cdw-a.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASO · 决策收件箱（Inbox-first）</title>
+<link rel="stylesheet" href="/v3/foundation.css">
+<link rel="stylesheet" href="/candidates/base.css">
+<link rel="stylesheet" href="/candidates/aso-b.css">
+</head>
+<body class="mf3 inbox-app">
+<div class="inbox-shell" id="app">
+  <header class="inbox-top">
+    <div class="inbox-brand">
+      <span class="inbox-mark">M</span>
+      <div>
+        <div class="inbox-name">Orchestrator</div>
+        <div class="inbox-env">本地 · 审计开启</div>
+      </div>
+    </div>
+    <nav class="inbox-views" aria-label="视图">
+      <button class="is-active" data-view="inbox">收件箱</button>
+      <button data-view="associations">关联</button>
+      <button data-view="audit">审计</button>
+    </nav>
+    <div class="inbox-status">
+      <span class="mf3-dot success" data-bridge-dot></span>
+      <span data-bridge-label>Bridge 已连接</span>
+      <button class="mf3-icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+      <button class="mf3-icon-btn" id="pauseBtn" aria-label="暂停调度" aria-pressed="false">Ⅱ</button>
+    </div>
+  </header>
+
+  <div class="inbox-banner" id="bannerSlot"></div>
+
+  <main class="inbox-main">
+    <section class="inbox-list" aria-label="待处理事项">
+      <div class="list-tools">
+        <div class="mf3-search">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <input class="mf3-input" id="search" type="search" placeholder="搜索事项、会话或平台" aria-label="搜索事项">
+        </div>
+        <div class="mf3-seg" role="group" aria-label="筛选">
+          <button class="is-active" data-filter="all">全部</button>
+          <button data-filter="needs">需要你</button>
+          <button data-filter="waiting">等待中</button>
+        </div>
+      </div>
+      <div class="list-summary" id="listSummary"></div>
+      <div class="list-groups" id="listGroups"></div>
+      <footer class="list-foot">
+        <span><kbd>J</kbd><kbd>K</kbd> 移动</span>
+        <span><kbd>A</kbd> 主操作</span>
+        <span><kbd>⌘K</kbd> 命令</span>
+      </footer>
+    </section>
+
+    <section class="reading" id="reading" aria-label="选中事项详情">
+      <div class="reading-empty" id="readingEmpty">
+        <p class="mf3-h2">选择一条，开始判断</p>
+        <p class="mf3-meta">收件箱按“需要你”的紧急程度排序。打开一条后，按 A 执行主操作。</p>
+      </div>
+      <div class="reading-inner" id="readingInner" hidden>
+        <button class="reading-back" id="readingBack">← 返回收件箱</button>
+        <div class="reading-kicker" id="readingKicker"></div>
+        <h1 class="reading-title" id="readingTitle"></h1>
+        <p class="reading-meta" id="readingMeta"></p>
+
+        <div class="reading-split">
+          <article class="reading-body">
+            <section>
+              <h2 class="reading-h">为什么现在</h2>
+              <p class="reading-p" id="readingWhy"></p>
+            </section>
+            <section>
+              <h2 class="reading-h">判断依据</h2>
+              <ul class="reading-evidence" id="readingEvidence"></ul>
+            </section>
+            <section>
+              <h2 class="reading-h">确认之后</h2>
+              <p class="reading-p" id="readingConsequence"></p>
+            </section>
+            <details class="mf3-details">
+              <summary>时间线与原始任务包</summary>
+              <div class="mf3-details-body">
+                <ol class="reading-timeline" id="readingTimeline"></ol>
+                <pre class="mf3-pre" id="readingPayload"></pre>
+              </div>
+            </details>
+          </article>
+          <aside class="reading-context" aria-label="上下文">
+            <div class="context-block">
+              <div class="mf3-label">来源会话</div>
+              <div class="context-strong" id="readingSource"></div>
+              <div class="mf3-micro" id="readingSourceDetail"></div>
+            </div>
+            <div class="context-block">
+              <div class="mf3-label">远端</div>
+              <div class="context-strong" id="readingRemote"></div>
+              <div class="mf3-micro" id="readingRemoteDetail"></div>
+            </div>
+            <div class="context-block">
+              <div class="mf3-label">责任与风险</div>
+              <div class="mf3-kv">
+                <dt>责任人</dt><dd id="readingOwner"></dd>
+                <dt>已等待</dt><dd id="readingAge"></dd>
+                <dt>风险</dt><dd id="readingRisk"></dd>
+                <dt>编号</dt><dd class="mf3-mono" id="readingId"></dd>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="reading-actions">
+          <div class="action-hint" id="actionHint">按 A 执行主操作</div>
+          <div class="action-buttons" id="readingActions"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="/v3/app.js"></script>
+<script src="/v3/aso-fixtures.js"></script>
+<script src="/candidates/aso-b.js"></script>
+</body>
+</html>

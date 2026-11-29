@@ -1,0 +1,2 @@
+/* Generated from mayf3-visual-system/src/v3/foundation.css.
+   Source commit: design-intelligence-v3 working tree. Do not edit here. */

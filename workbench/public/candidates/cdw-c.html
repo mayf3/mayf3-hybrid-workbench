@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDW · 发布门禁（Decision-first）</title>
+<link rel="stylesheet" href="/v3/foundation.css">
+<link rel="stylesheet" href="/candidates/base.css">
+<link rel="stylesheet" href="/candidates/cdw-c.css">
+</head>
+<body class="mf3 gate-app">
+<div class="gate-shell" id="app">
+  <header class="gate-top">
+    <div class="gate-brand">
+      <span class="gate-mark">CD</span>
+      <div>
+        <div class="gate-name">Creator Distribution</div>
+        <div class="gate-env">发布门禁 · 本地</div>
+      </div>
+    </div>
+    <nav class="gate-nav" aria-label="视图">
+      <button class="is-active">门禁</button>
+      <button id="packageNav">内容包</button>
+      <button id="reportNav">报告</button>
+    </nav>
+    <div class="gate-actions">
+      <span class="preview-pill">预览数据</span>
+      <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="refreshBtn">刷新</button>
+      <button class="mf3-icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+    </div>
+  </header>
+
+  <div class="gate-banner" id="bannerSlot"></div>
+
+  <main class="gate-main">
+    <section class="gate-queue">
+      <header class="gate-head">
+        <div>
+          <h1 class="gate-title" id="gateTitle">现在需要你决定</h1>
+          <p class="gate-sub" id="gateSub"></p>
+          <p class="gate-context-line" id="gateContextLine"></p>
+        </div>
+        <div class="gate-count" id="gateCount"></div>
+      </header>
+
+      <div class="decisions" id="decisionList"></div>
+
+      <section class="recent-block" id="recentBlock">
+        <div class="recent-head"><h2>最近发布</h2><span class="mf3-meta">只显示有证据的状态</span></div>
+        <div id="recentList"></div>
+      </section>
+    </section>
+
+    <aside class="gate-context" id="context" aria-label="本期内容"></aside>
+  </main>
+</div>
+<script src="/v3/app.js"></script>
+<script src="/v3/cdw-fixtures.js"></script>
+<script src="/candidates/cdw-c.js"></script>
+</body>
+</html>

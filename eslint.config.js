@@ -12,6 +12,7 @@ export default tseslint.config(
       "**/test-results/**",
       "**/playwright-report/**",
       "workbench/stories/assets/**",
+      "workbench/public/**",
     ],
   },
   js.configs.recommended,
@@ -27,6 +28,19 @@ export default tseslint.config(
         module: "readonly",
         URL: "readonly",
         setInterval: "readonly",
+      },
+    },
+  },
+  {
+    files: ["workbench/scripts/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly",
+        console: "readonly",
+        document: "readonly",
+        window: "readonly",
+        getComputedStyle: "readonly",
+        NodeFilter: "readonly",
       },
     },
   },

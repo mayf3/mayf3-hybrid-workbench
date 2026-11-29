@@ -25,6 +25,7 @@
     "test:browser": "pnpm tokens:build && pnpm --filter @mayf3/workbench test",
     "check:tokens": "node tools/check-tokens.mjs",
     "check:exports": "node tools/check-exports.mjs",
-    "verify": "pnpm build && pnpm check:exports && pnpm check:tokens && pnpm typecheck && pnpm lint && pnpm test:unit"
+    "verify": "pnpm build && pnpm check:exports && pnpm check:tokens && pnpm typecheck && pnpm lint && pnpm test:unit",
+    "test:design": "pnpm --filter @mayf3/workbench test:design"
   }
 }

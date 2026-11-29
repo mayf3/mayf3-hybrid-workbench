@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASO · 调度台（Task-first）</title>
+<link rel="stylesheet" href="/v3/foundation.css">
+<link rel="stylesheet" href="/candidates/base.css">
+<link rel="stylesheet" href="/candidates/aso-a.css">
+</head>
+<body class="mf3">
+<div class="app" id="app">
+  <aside class="rail" aria-label="主导航">
+    <div class="rail-brand">
+      <span class="rail-mark">M</span>
+      <div>
+        <div class="rail-name">Mayf3 Orchestrator</div>
+        <div class="rail-sub">本地 · 审计开启</div>
+      </div>
+    </div>
+
+    <div class="rail-date">
+      <div class="rail-date-main">11 月 29 日</div>
+      <div class="rail-date-sub">周六 · 16:30</div>
+    </div>
+
+    <nav class="rail-nav" aria-label="工作区">
+      <button class="rail-item is-active" data-view="all">
+        <span>今天</span><span class="rail-count" data-count="today">4</span>
+      </button>
+      <button class="rail-item" data-view="work">
+        <span>全部工作项</span>
+      </button>
+      <button class="rail-item" data-view="association">
+        <span>关联</span><span class="rail-count" data-count="assoc">2</span>
+      </button>
+      <button class="rail-item" data-view="audit">
+        <span>审计</span>
+      </button>
+    </nav>
+
+    <div class="rail-group">
+      <div class="rail-label">筛选</div>
+      <button class="rail-filter is-active" data-filter="needs">需要你处理 <span data-count="needs">4</span></button>
+      <button class="rail-filter" data-filter="active">进行中 <span data-count="progress">3</span></button>
+      <button class="rail-filter" data-filter="done">最近完成 <span>7</span></button>
+    </div>
+
+    <div class="rail-foot">
+      <div class="bridge">
+        <span class="mf3-dot success" data-bridge-dot></span>
+        <span data-bridge-label>Chrome Bridge 已连接</span>
+      </div>
+      <button class="rail-action" id="pauseBtn" aria-pressed="false">
+        <span class="pause-icon" aria-hidden="true"></span>
+        <span data-pause-label>暂停调度</span>
+      </button>
+      <button class="rail-action" id="themeBtn">
+        <span aria-hidden="true">◐</span>
+        <span>切换主题</span>
+      </button>
+      <div class="rail-owner">Owner · 本地会话</div>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <header class="page-head">
+      <div class="page-head-row">
+        <h1 class="mf3-h1" id="pageTitle">今天</h1>
+        <div class="page-head-meta">
+          <span class="mf3-meta" id="pageDate">2026-11-29</span>
+          <button class="mf3-btn mf3-btn-secondary mf3-btn-sm" id="newHandoff">新建交接</button>
+        </div>
+      </div>
+      <p class="mf3-lead" id="pageLead"></p>
+    </header>
+
+    <div id="bannerSlot"></div>
+
+    <div class="mf3-stateband" id="stateBand" aria-live="polite"></div>
+
+    <section class="ledger" aria-labelledby="needsTitle">
+      <div class="ledger-head">
+        <h2 class="mf3-h3" id="needsTitle">需要你处理</h2>
+        <span class="mf3-meta" data-count="needs">4 项</span>
+      </div>
+      <div id="needsList" class="mf3-rows"></div>
+    </section>
+
+    <section class="ledger" aria-labelledby="progressTitle">
+      <div class="ledger-head">
+        <h2 class="mf3-h3" id="progressTitle">进行中</h2>
+        <span class="mf3-meta">Agent 正在工作，无需你操作</span>
+      </div>
+      <div id="progressList" class="progress-list"></div>
+    </section>
+
+    <section class="ledger" aria-labelledby="doneTitle">
+      <div class="ledger-head">
+        <h2 class="mf3-h3" id="doneTitle">最近完成</h2>
+        <button class="mf3-btn mf3-btn-quiet mf3-btn-sm">查看全部</button>
+      </div>
+      <div id="doneList" class="done-list"></div>
+    </section>
+
+    <section class="ledger" id="auditSection" hidden aria-labelledby="auditTitle">
+      <div class="ledger-head">
+        <h2 class="mf3-h3" id="auditTitle">审计</h2>
+        <span class="mf3-meta">最近 24 小时</span>
+      </div>
+      <div id="auditList" class="audit-list"></div>
+    </section>
+  </main>
+
+  <aside class="inspector" id="inspector" aria-label="选中事项">
+    <div class="inspector-empty" id="inspectorEmpty">
+      <p class="mf3-h3">选择一项，查看判断依据</p>
+      <p class="mf3-meta">右侧只显示做这个决定所需的信息；原始任务包与审计记录在证据里。</p>
+    </div>
+    <div id="inspectorContent" hidden>
+      <div class="inspector-head">
+        <div class="mf3-row-flex" id="inspectorTags"></div>
+        <h2 class="mf3-h2" id="inspectorTitle"></h2>
+        <p class="mf3-meta" id="inspectorMeta"></p>
+        <button class="mf3-icon-btn inspector-close" id="inspectorClose" aria-label="关闭详情">×</button>
+      </div>
+      <div class="mf3-inspector-body">
+        <section class="ins-section">
+          <h3 class="mf3-label">为什么现在</h3>
+          <p class="mf3-body" id="inspectorWhy"></p>
+        </section>
+        <section class="ins-section">
+          <h3 class="mf3-label">上下文</h3>
+          <div class="context-pair">
+            <div class="context-node">
+              <div class="mf3-micro">来源</div>
+              <div class="context-title" id="sourceLabel"></div>
+              <div class="mf3-micro" id="sourceDetail"></div>
+            </div>
+            <div class="context-link" aria-hidden="true">→</div>
+            <div class="context-node">
+              <div class="mf3-micro">远端</div>
+              <div class="context-title" id="remoteLabel"></div>
+              <div class="mf3-micro" id="remoteDetail"></div>
+            </div>
+          </div>
+        </section>
+        <section class="ins-section">
+          <h3 class="mf3-label">判断依据</h3>
+          <ul class="evidence" id="evidenceList"></ul>
+        </section>
+        <section class="ins-section">
+          <h3 class="mf3-label">如果你确认</h3>
+          <p class="mf3-body" id="consequence"></p>
+        </section>
+        <details class="mf3-details">
+          <summary>时间线与原始任务包</summary>
+          <div class="mf3-details-body">
+            <ol class="timeline" id="timelineList"></ol>
+            <pre class="mf3-pre" id="payloadPreview"></pre>
+            <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="copyPayload">复制任务包</button>
+          </div>
+        </details>
+      </div>
+      <div class="mf3-inspector-actions" id="inspectorActions"></div>
+    </div>
+  </aside>
+  <button class="drawer-backdrop" id="drawerBackdrop" hidden aria-label="关闭详情"></button>
+</div>
+
+<script src="/v3/app.js"></script>
+<script src="/v3/aso-fixtures.js"></script>
+<script src="/candidates/aso-a.js"></script>
+</body>
+</html>

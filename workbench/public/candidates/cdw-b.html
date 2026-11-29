@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDW · 发布流水线（Pipeline-first）</title>
+<link rel="stylesheet" href="/v3/foundation.css">
+<link rel="stylesheet" href="/candidates/base.css">
+<link rel="stylesheet" href="/candidates/cdw-b.css">
+</head>
+<body class="mf3 line-app">
+<div class="line-shell" id="app">
+  <header class="line-top">
+    <div class="line-brand">
+      <span class="line-mark">CD</span>
+      <div>
+        <div class="line-name">Creator Distribution</div>
+        <div class="line-env">流水线 · 本地</div>
+      </div>
+    </div>
+    <nav class="line-nav" aria-label="视图">
+      <button class="is-active">流水线</button>
+      <button id="packageNav">内容包</button>
+      <button>发布报告</button>
+    </nav>
+    <div class="line-actions">
+      <span class="preview-pill">预览数据</span>
+      <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="refreshBtn">刷新</button>
+      <button class="mf3-icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+    </div>
+  </header>
+
+  <div class="line-banner" id="bannerSlot"></div>
+
+  <main class="line-main">
+    <aside class="line-rail" aria-label="期号">
+      <div class="rail-head"><h2>期号</h2><button class="mf3-btn mf3-btn-secondary mf3-btn-sm" id="newRelease">新建</button></div>
+      <div class="ep-list" id="epList"></div>
+      <div class="rail-note" id="railNote"></div>
+    </aside>
+
+    <section class="line-center">
+      <div id="zeroView" hidden></div>
+      <div id="pipelineView">
+        <header class="line-head">
+          <div>
+            <h1 class="line-title">流水线</h1>
+            <p class="line-sub" id="lineSub"></p>
+          </div>
+          <div class="line-stats" id="lineStats"></div>
+        </header>
+
+        <div class="stage-rail" id="stageRail" role="list" aria-label="发布阶段"></div>
+
+        <section class="lane-block">
+          <div class="lane-head">
+            <div class="lane-head-left">
+              <div class="lane-cover" id="laneCover">59</div>
+              <div>
+                <h2 class="lane-title" id="laneTitle"></h2>
+                <span class="mf3-meta" id="laneMeta"></span>
+              </div>
+            </div>
+            <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="openPackage">查看内容包</button>
+          </div>
+          <div class="qa-band" id="qaBand"></div>
+          <div class="lane-table-wrap">
+            <table class="lane-table">
+              <thead><tr><th>平台</th><th>审批</th><th>排队</th><th>发布</th><th>回读</th></tr></thead>
+              <tbody id="laneBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="task-block">
+          <div class="lane-head">
+            <div class="lane-head-left"><h2 class="lane-title">任务</h2><span class="mf3-meta" id="taskMeta"></span></div>
+          </div>
+          <div class="task-table-wrap">
+            <table class="lane-table task-table">
+              <thead><tr><th>任务</th><th>平台</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead>
+              <tbody id="taskBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <aside class="line-detail" id="detail" aria-label="详情"></aside>
+  </main>
+</div>
+<script src="/v3/app.js"></script>
+<script src="/v3/cdw-fixtures.js"></script>
+<script src="/candidates/cdw-b.js"></script>
+</body>
+</html>
