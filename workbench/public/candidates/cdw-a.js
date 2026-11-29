@@ -20,7 +20,7 @@
           <div class="mf3-field"><label for="ep-no">期数 <span aria-hidden="true">*</span></label><input class="mf3-input" id="ep-no" type="number" min="1" placeholder="59"></div>
           <div class="mf3-field"><label for="ep-video">视频（可选）</label><input class="mf3-input" id="ep-video" placeholder="留空自动发现 1080p"></div>
         </div>
-        <div class="mf3-field"><label for="ep-author">内容授权人（可选）</label><input class="mf3-input" id="ep-author" placeholder="你的名字"><span class="hint">审批时会单独记录审批人；两者可以不同。</span></div>
+        <div class="mf3-field"><label for="ep-author">内容授权人（可选）</label><input class="mf3-input" id="ep-author" placeholder="审批人姓名"><span class="hint">审批时会单独记录审批人；两者可以不同。</span></div>
         <div class="form-actions">
           <button class="mf3-btn mf3-btn-primary" id="buildBtn">建发布包</button>
           <span class="mf3-micro">预览模式：不会写入真实发布目录。</span>
@@ -146,14 +146,27 @@
       const ready = current.platforms.filter((p) => ["ready", "manual", "published"].includes(p.state)).length;
       const needAuth = current.platforms.filter((p) => ["auth", "scan"].includes(p.state)).length;
       const needConfig = current.platforms.filter((p) => ["config", "blocked", "manual_unverified"].includes(p.state)).length;
+      const lastEvidence = episodes
+        .filter((e) => e.id !== current.id)
+        .flatMap((e) => e.platforms.filter((p) => p.state === "published").map((p) => `${e.id} ${p.name} · ${p.evidence}`))[0];
       strip.innerHTML = `<span class="psum"><strong>${current.platforms.length}</strong> 个平台</span>
         <span class="mf3-dot success"></span><span>${ready} 就绪</span>
         <span class="mf3-dot warning"></span><span>${needAuth} 待授权</span>
         <span class="mf3-dot unknown"></span><span>${needConfig} 待配置/核实</span>
         <span class="grow"></span>
+        <span class="last-evidence">${lastEvidence ? `最近回读：${esc(lastEvidence)}` : "本期尚无回读"}</span>
+        <button class="mf3-btn mf3-btn-secondary mf3-btn-sm strip-approve" id="stripApprove">${current.qa === "blocked" ? "审批被锁定" : "审批并排期"}</button>
         <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="stripToMatrix">查看发布矩阵</button>`;
       document.getElementById("stripToMatrix").addEventListener("click", () => {
         document.getElementById("matrix").scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+      document.getElementById("stripApprove").addEventListener("click", () => {
+        if (current.qa !== "passed") {
+          document.getElementById("qaCallout").scrollIntoView({ block: "center", behavior: "smooth" });
+          toast(root, "QA 未通过：先补传封面");
+        } else {
+          openApproval();
+        }
       });
     }
 
@@ -266,7 +279,7 @@
           <div class="mf3-stack-sm">${eligible.map((p) => `<label class="mf3-check"><input type="checkbox" checked> ${esc(p.name)} · ${esc(p.stateLabel)}</label>`).join("") || '<span class="mf3-meta">没有可发布平台</span>'}</div>
         </div>
         <div class="mf3-field"><label for="vis">可见性</label><select class="mf3-select" id="vis"><option value="private">私密（默认）</option><option value="unlisted">不公开</option><option value="public">公开</option></select></div>
-        <div class="mf3-field"><label for="reviewer">人审人 <span aria-hidden="true">*</span></label><input class="mf3-input" id="reviewer" placeholder="你的名字"></div>
+        <div class="mf3-field"><label for="reviewer">审批人 <span aria-hidden="true">*</span></label><input class="mf3-input" id="reviewer" placeholder="审批人姓名"></div>
         <div class="mf3-field"><label for="phrase">确认短语</label><input class="mf3-input" id="phrase" data-confirm-input placeholder="${esc(current.approval.phrase)}" autocomplete="off"><span class="hint" data-confirm-hint>按原样输入：${esc(current.approval.phrase)}</span></div>`,
       confirmLabel: "记录人审批准",
       expected: current.approval.phrase,
@@ -289,4 +302,14 @@
   }
 
   renderAll();
+
+  if (new URLSearchParams(location.search).get("approval") === "1") {
+    current.qaChecks.forEach((q) => (q.ok = true));
+    current.qa = "passed";
+    current.qaLabel = "QA 通过";
+    const cover = current.assets.find((a) => a.name.includes("封面"));
+    if (cover) { cover.ok = true; cover.detail = "cover-ep59-3000.png · 3000×3000"; }
+    renderAll();
+    setTimeout(openApproval, 250);
+  }
 })();

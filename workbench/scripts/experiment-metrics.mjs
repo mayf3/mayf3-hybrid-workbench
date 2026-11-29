@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const BASE = process.env.EXPERIMENT_BASE ?? "http://127.0.0.1:18900";
-const OUT = process.env.EXPERIMENT_OUT ?? "/Users/yanfenma/ZCodeProject/di-v3/evidence/experiments";
+const OUT = process.env.EXPERIMENT_OUT ?? "experiments-evidence";
 const runs = ["arm-a-run-1", "arm-a-run-2", "arm-b-run-1", "arm-b-run-2", "arm-c-run-1", "arm-c-run-2"];
 
 async function measure(page) {

@@ -71,8 +71,9 @@
     document.getElementById("decisionList").innerHTML = decisions
       .map((d) => {
         const open = openId === d.id;
-        const scopeHead = d.scope !== lastScope ? `<div class="scope-head">${d.scope === "本期" ? `本期 · ${esc(current.id)}` : "跨期与全局"}</div>` : "";
-        lastScope = d.scope;
+        const scopeGroup = d.scope === "本期" ? "本期" : "other";
+        const scopeHead = scopeGroup !== lastScope ? `<div class="scope-head">${scopeGroup === "本期" ? `本期 · ${esc(current.id)}` : "跨期与全局"}</div>` : "";
+        lastScope = scopeGroup;
         return `${scopeHead}<article class="decision${open ? " is-open" : ""}" data-id="${esc(d.id)}" data-risk="${esc(d.risk)}">
           <button class="decision-head" aria-expanded="${open}" data-toggle="${esc(d.id)}">
             <span class="risk-dot ${d.tone || toneFor(d.risk)}" aria-hidden="true"></span>
@@ -145,7 +146,7 @@
         <button class="mf3-btn mf3-btn-secondary mf3-btn-sm" id="allPlatforms">查看全部 ${current.platforms.length} 个平台</button>
         <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="openPackage2">查看内容包与资产</button>
       </div>
-      <div class="ctx-note">${blocked ? "QA 未通过：审批被锁定。平台配置不会绕过 QA。" : "QA 已通过：审批需要人审人与确认短语。"}</div>`;
+      <div class="ctx-note">${blocked ? "QA 未通过：审批被锁定。平台配置不会绕过 QA。" : "QA 已通过：审批需要审批人与确认短语。"}</div>`;
     document.getElementById("allPlatforms").addEventListener("click", openMatrix);
     document.getElementById("openPackage2").addEventListener("click", openPackage);
   }
@@ -235,7 +236,7 @@
       dialog(root, {
         title: "记录人审批准",
         meta: `${current.id} · ${current.releaseId}`,
-        body: `<div class="mf3-field"><label for="rev">人审人</label><input class="mf3-input" id="rev" placeholder="你的名字"></div>
+        body: `<div class="mf3-field"><label for="rev">审批人</label><input class="mf3-input" id="rev" placeholder="审批人姓名"></div>
           <div class="mf3-field"><label for="ph">确认短语</label><input class="mf3-input" id="ph" data-confirm-input placeholder="${esc(current.approval.phrase)}"><span class="hint" data-confirm-hint>按原样输入 ${esc(current.approval.phrase)}</span></div>`,
         confirmLabel: "记录批准",
         expected: current.approval.phrase,
@@ -254,7 +255,7 @@
             tone: "info",
             action: "排期发布",
             kind: "schedule",
-            evidence: [`人审人 ${current.approval.human}`, `摘要 ${current.approval.digest}`, "QA 5/5 通过"],
+            evidence: [`审批人 ${current.approval.human}`, `摘要 ${current.approval.digest}`, "QA 5/5 通过"],
             after: "加入发布队列；每个平台独立执行。",
             meta: "EP59 · 新门禁"
           });
@@ -310,4 +311,25 @@
   }
 
   renderAll();
+
+  if (new URLSearchParams(location.search).get("approval") === "1") {
+    current.qaChecks.forEach((q) => (q.ok = true));
+    current.qa = "passed";
+    current.qaLabel = "QA 通过";
+    const cover = current.assets.find((a) => a.name.includes("封面"));
+    if (cover) { cover.ok = true; cover.detail = "cover-ep59-3000.png · 3000×3000"; }
+    if (!decisions.some((d) => d.id === "A-approve")) {
+      decisions = [{
+        id: "A-approve", title: "EP59 已通过 QA，等待审批",
+        why: "封面已补齐；其余检查通过。可以记录人审批准并排期。",
+        impact: "批准后摘要锁定，发布逐平台执行并回读。", impactLabel: "可审批",
+        risk: "中", tone: "info", action: "审批本期", kind: "approve",
+        evidence: ["QA 5/5 通过", `摘要 ${current.approval.digest}`, "五平台可进入排期；Bilibili 仍需授权"],
+        after: "记录人审批准；不会立即发布。", meta: "EP59 · 新门禁", scope: "本期"
+      }, ...decisions];
+    }
+    openId = "A-approve";
+    renderAll();
+    setTimeout(() => act("A-approve", "approve"), 250);
+  }
 })();

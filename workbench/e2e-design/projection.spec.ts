@@ -149,7 +149,7 @@ test("CDW A · approval requires a human reviewer and the exact phrase", async (
   await page.locator("#simulateCover").click();
   await page.locator("[data-dialog-confirm]").click();
   await page.locator("#approveBtn").click();
-  await page.getByPlaceholder("你的名字").fill("Owner");
+  await page.getByPlaceholder("审批人姓名").fill("Owner");
   await page.getByPlaceholder("APPROVE ep59-7f3a").fill("APPROVE ep59-7f3a");
   await page.locator("[data-dialog-confirm]").click();
   await expect(page.locator("#approveBtn")).toContainText("排期发布");
@@ -162,7 +162,7 @@ test("CDW C · resolving one gate reveals the next gate instead of skipping it",
   await page.locator("[data-dialog-confirm]").click();
   await expect(page.locator(".d-title").first()).toContainText("等待审批");
   await page.locator('[data-act="approve"]').click();
-  await page.getByPlaceholder("你的名字").fill("Owner");
+  await page.getByPlaceholder("审批人姓名").fill("Owner");
   await page.getByPlaceholder("APPROVE ep59-7f3a").fill("APPROVE ep59-7f3a");
   await page.locator("[data-dialog-confirm]").click();
   await expect(page.locator(".d-title").first()).toContainText("等待排期");

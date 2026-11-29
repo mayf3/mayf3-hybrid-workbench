@@ -28,10 +28,10 @@
   if (bridgeDot) bridgeDot.className = `mf3-dot ${data.summary.bridgeTone || "unknown"}`;
   const frozen = data.state === "blocked" || data.state === "error";
   const batchBtn = document.getElementById("batchBtn");
-  if (frozen) {
+  if (frozen || !matches.some((m) => m.state === "proposed")) {
     batchBtn.setAttribute("aria-disabled", "true");
     batchBtn.style.opacity = "0.5";
-    batchBtn.title = "Bridge 断开：暂不能确认新关联";
+    batchBtn.title = frozen ? "Bridge 断开：暂不能确认新关联" : "没有待确认的候选";
   }
 
   const pauseBtn = document.getElementById("pauseBtn");
@@ -211,6 +211,7 @@
             m.state === "confirmed"
               ? `<span class="mf3-tag success">已确认</span><button class="mf3-btn mf3-btn-secondary mf3-btn-sm" data-act="summary">读取任务摘要（只读）</button><div class="grow"></div><button class="mf3-btn mf3-btn-danger mf3-btn-sm" data-act="unbind">解除绑定</button>`
               : `<button class="mf3-btn mf3-btn-primary" data-act="confirm" ${confirmDisabled ? "disabled" : ""}>确认关联</button>
+                 <span class="mobile-notice">确认仅建立关联</span>
                  <button class="mf3-btn mf3-btn-secondary mf3-btn-sm" data-act="reject">暂不关联</button>
                  <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" data-act="archive">标记历史归档</button>
                  <div class="grow"></div>

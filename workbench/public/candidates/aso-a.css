@@ -221,6 +221,13 @@
   margin: 4px 0 12px;
 }
 
+.blocked-scope {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--mf-text-muted);
+  margin: 6px 2px 0;
+}
+
 .mf3-stateband {
   border-top: 1px solid var(--mf-line);
   margin-bottom: 30px;
@@ -767,7 +774,8 @@
     display: inline;
   }
 
-  .row-subline .confidence {
+  .row-subline .confidence,
+  .row-subline .dot {
     display: none;
   }
 

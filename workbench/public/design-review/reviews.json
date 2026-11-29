@@ -1,80 +1,80 @@
 {
   "aso-a": {
     "detector": "0 条（静态扫描）",
-    "round": "独立盲评 · round 1",
+    "round": "独立盲评 · round 2",
     "scores": {
       "object": "4 / 5",
       "action": "4 / 5",
+      "density": "4 / 5",
+      "brand": "4.5 / 5",
+      "typography": "4 / 5",
+      "total": "8.0"
+    },
+    "summary": "round 2：关联计数与证据宽度已修；剩余问题是断连时“进行中/需要你”数字变化未解释、移动端无 Bridge 状态。"
+  },
+  "aso-b": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "5 / 5",
+      "action": "4.5 / 5",
       "density": "4 / 5",
       "brand": "4 / 5",
       "typography": "4 / 5",
       "total": "7.5"
     },
-    "summary": "决策优先的骨架完整，同一屏回答今天处理什么、Agent 在跑什么。首位问题是阻塞态语义矛盾、证据区过窄、移动端丢字段；已在 round 2 精修。"
-  },
-  "aso-b": {
-    "detector": "0 条（静态扫描）",
-    "round": "独立盲评 · round 1",
-    "scores": {
-      "object": "5 / 5",
-      "action": "4 / 5",
-      "density": "4 / 5",
-      "brand": "4 / 5",
-      "typography": "4 / 5",
-      "total": "7.0"
-    },
-    "summary": "单条决策页最像可审计案卷，triage 分组和键盘流最好。首位问题是移动端动作不可达、零态空间翻转、阻塞态未传导到操作；已精修。"
+    "summary": "round 2：移动端吸底动作已修；零态空间模型仍翻转，阻塞态缺“现在”参照。"
   },
   "aso-c": {
     "detector": "0 条（静态扫描）",
-    "round": "独立盲评 · round 1",
-    "scores": {
-      "object": "2 / 5",
-      "action": "2 / 5",
-      "density": "2 / 5",
-      "brand": "3 / 5",
-      "typography": "3 / 5",
-      "total": "5.5"
-    },
-    "summary": "配对建模最深，但作为首页焦点分散、同一匹配双写、阻塞态操作互相矛盾。适合作为专注的配对工作区，而非默认入口；已精修阻塞/去重/免责声明。"
-  },
-  "cdw-a": {
-    "detector": "0 条（静态扫描）",
-    "round": "独立盲评 · round 1",
-    "scores": {
-      "object": "4 / 5",
-      "action": "3 / 5",
-      "density": "3.5 / 5",
-      "brand": "4 / 5",
-      "typography": "3.5 / 5",
-      "total": "7.0"
-    },
-    "summary": "三栏 IA 与“选期→核资产→QA→平台→审批”同构，平台状态词表最完整。首位问题是 900px 阻塞态裁切、回读证据字重过弱、移动端看不到平台与审批；已精修。"
-  },
-  "cdw-b": {
-    "detector": "0 条（静态扫描）",
-    "round": "独立盲评 · round 1",
+    "round": "独立盲评 · round 2",
     "scores": {
       "object": "3 / 5",
       "action": "3 / 5",
-      "density": "2.5 / 5",
-      "brand": "3 / 5",
-      "typography": "2.5 / 5",
-      "total": "5.0"
+      "density": "3 / 5",
+      "brand": "3.5 / 5",
+      "typography": "3.5 / 5",
+      "total": "6.5"
     },
-    "summary": "阶段轨能一眼看出卡在 QA，回读列不伪造成功。但主对象是流程而非这一期，资产/审批缺位，矩阵大量空信号；已补 QA band、资产摘要、平台阻塞与移动端堆叠。"
+    "summary": "round 2：阻塞操作与双写已修；批量确认缺范围/阈值，移动端首屏仍无动作。"
+  },
+  "cdw-a": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "4 / 5",
+      "action": "4 / 5",
+      "density": "3.5 / 5",
+      "brand": "4 / 5",
+      "typography": "4 / 5",
+      "total": "7.5"
+    },
+    "summary": "round 2：900px 裁切已修，平台汇总行已加；回读证据仍偏弱，final2 移动端未看到平台/审批（已补 strip 与审批演示）。"
+  },
+  "cdw-b": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "3.5 / 5",
+      "action": "3.5 / 5",
+      "density": "3 / 5",
+      "brand": "3.5 / 5",
+      "typography": "3.5 / 5",
+      "total": "6.6"
+    },
+    "summary": "round 2：QA 去重、封面/资产头、平台阻塞已加；约 20 个空格仍多，审批仍缺可见控件（已补审批演示）。"
   },
   "cdw-c": {
     "detector": "0 条（静态扫描）",
-    "round": "独立盲评 · round 1",
+    "round": "独立盲评 · round 2",
     "scores": {
       "object": "3 / 5",
       "action": "5 / 5",
       "density": "4 / 5",
       "brand": "4.5 / 5",
-      "typography": "4.5 / 5",
-      "total": "6.5"
+      "typography": "4 / 5",
+      "total": "6.4"
     },
-    "summary": "一条决定四段式（为什么/影响/证据/处理后）最专业，回读语义最诚实。首位问题是零态死路、本期与跨期边界含混、作为发布主界面缺矩阵；已补零态动作、scope 分组与移动端上下文。"
+    "summary": "round 2：零态与 scope 已修；作为发布主界面仍缺矩阵/审批/逐平台回读，跨期分组标签重复（已修）。"
   }
 }

@@ -374,6 +374,30 @@ button { border: 0; background: transparent; padding: 0; cursor: pointer; }
 .reco-box strong { font-size: 12px; }
 .reco-box p { font-size: 11px; line-height: 1.6; color: var(--mf-text-secondary); margin: 0; }
 
+.evidence-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.evidence-strip a {
+  display: grid;
+  gap: 3px;
+  text-decoration: none;
+  color: var(--mf-text-muted);
+  font-size: 10px;
+}
+
+.evidence-strip img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--mf-line);
+  background: #fff;
+}
+
+.evidence-strip a:hover img { border-color: var(--mf-accent); }
+
 /* Responsive */
 
 @media (max-width: 1180px) {

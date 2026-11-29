@@ -108,7 +108,7 @@
       risk: "中",
       age: "1 小时",
       owner: "你",
-      source: { kind: "session", label: "ZCode · pilot-delivery", id: "S-8755", detail: "本地会话 · 已暂停等待" },
+      source: { kind: "session", label: "ZCode · pilot-delivery", id: "S-8775", detail: "本地会话 · 已暂停等待" },
       remote: { label: "Gemini · Pilot 交付", id: "C-7702", provider: "Gemini", detail: "远端页面不可读" },
       confidence: null,
       evidence: [

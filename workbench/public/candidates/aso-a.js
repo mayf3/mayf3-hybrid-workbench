@@ -66,6 +66,11 @@
         <p>${esc(data.banner.body)}</p>
       </div>`)
     );
+    if (data.state === "blocked") {
+      document.getElementById("bannerSlot").appendChild(
+        el(`<p class="blocked-scope">列表聚焦 2 项高风险；其余 2 个工作项与 2 个进行中任务没有消失，恢复 Bridge 后回到列表。</p>`)
+      );
+    }
   }
 
   function counts() {
@@ -82,7 +87,7 @@
     else items.push(`<strong>0</strong> 项需要你`);
     items.push(`<strong>${c.progress}</strong> 项进行中`);
     if (data.state === "busy") items.push(`<strong>2</strong> 项高风险`);
-    if (data.state === "blocked" && !data.banner) items.push(`<span class="mf3-dot danger" style="display:inline-block;margin-right:6px"></span>Chrome Bridge 断开`);
+    if (!data.banner) items.push(`<span class="mf3-dot ${data.summary.bridgeTone}" style="display:inline-block;margin-right:6px"></span>Chrome Bridge ${data.summary.bridge}`);
     if (data.state === "error") items.push(`快照 16:04`);
     items.push(`最近回传 ${data.state === "zero" ? "14:20" : "16:04"}`);
     items.push(`本周额度 ${data.summary.tokens}`);

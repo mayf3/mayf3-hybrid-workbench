@@ -22,7 +22,7 @@
           <div class="mf3-field"><label for="ep-no">期数</label><input class="mf3-input" id="ep-no" type="number" placeholder="59"></div>
           <div class="mf3-field"><label for="ep-video">视频（可选）</label><input class="mf3-input" id="ep-video" placeholder="留空自动发现 1080p"></div>
         </div>
-        <div class="mf3-field"><label for="ep-author">内容授权人（可选）</label><input class="mf3-input" id="ep-author" placeholder="你的名字"><span class="hint">审批时会单独记录审批人。</span></div>
+        <div class="mf3-field"><label for="ep-author">内容授权人（可选）</label><input class="mf3-input" id="ep-author" placeholder="审批人姓名"><span class="hint">审批时会单独记录审批人。</span></div>
         <div class="form-actions"><button class="mf3-btn mf3-btn-primary" id="buildBtn">建发布包</button><span class="mf3-micro">预览数据，不会写入真实发布目录。</span></div>
       </div>`;
     document.getElementById("buildBtn").addEventListener("click", () => {
@@ -135,7 +135,8 @@
             return `<td data-label="${labels[stage]}"><button class="cell ${c.cls}${sel ? " is-selected" : ""}" data-p="${esc(p.id)}" data-stage="${stage}" title="${esc(c.title)}"><span class="mf3-dot ${c.cls === "none" ? "unknown" : c.cls}"></span>${esc(c.label)}</button></td>`;
           })
           .join("");
-        return `<tr>
+        const needs = ["APPROVE", "QUEUE", "PUBLISH", "READBACK"].some((stage) => ["bad", "warn", "unknown"].includes(cellFor(p, stage, current).cls));
+        return `<tr class="${needs ? "needs-action" : ""}">
           <td class="lane-platform">${esc(p.name)}<span class="lane-account">${esc(p.account)}</span></td>
           ${cells}
         </tr>`;
@@ -269,7 +270,7 @@
     dialog(root, {
       title: "审批本期",
       meta: `${current.id} · ${current.releaseId}`,
-      body: `<div class="mf3-field"><label for="rev">人审人</label><input class="mf3-input" id="rev" placeholder="你的名字"></div>
+      body: `<div class="mf3-field"><label for="rev">审批人</label><input class="mf3-input" id="rev" placeholder="审批人姓名"></div>
         <div class="mf3-field"><label for="ph">确认短语</label><input class="mf3-input" id="ph" data-confirm-input placeholder="${esc(current.approval.phrase)}"><span class="hint" data-confirm-hint>按原样输入 ${esc(current.approval.phrase)}</span></div>`,
       confirmLabel: "记录批准",
       expected: current.approval.phrase,
@@ -342,4 +343,14 @@
   document.getElementById("packageNav").addEventListener("click", () => toast(root, "预览：内容包视图在方向 A 中展示"));
 
   if (current) renderAll();
+
+  if (current && new URLSearchParams(location.search).get("approval") === "1") {
+    current.qaChecks.forEach((q) => (q.ok = true));
+    current.qa = "passed";
+    current.qaLabel = "QA 通过";
+    const cover = (current.assets || []).find((a) => a.name.includes("封面"));
+    if (cover) { cover.ok = true; cover.detail = "cover-ep59-3000.png · 3000×3000"; }
+    renderAll();
+    setTimeout(openApproval, 250);
+  }
 })();

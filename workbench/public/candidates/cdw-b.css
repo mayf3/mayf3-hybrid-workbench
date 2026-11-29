@@ -308,6 +308,8 @@
 }
 
 .lane-table tbody tr:hover td { background: var(--mf-surface-hover); }
+.lane-table tbody tr.needs-action td:first-child { box-shadow: inset 2px 0 0 var(--mf-accent); }
+.lane-table tbody tr.needs-action .lane-platform { font-weight: 600; }
 
 .lane-platform { font-weight: 500; color: var(--mf-text-primary); white-space: nowrap; }
 
@@ -428,8 +430,8 @@
   .rail-note { display: none; }
   .line-center { padding: 16px 12px 40px; overflow-x: hidden; }
   .stage-rail, .lane-table-wrap, .task-table-wrap { max-width: 100%; }
-  .stage-rail { overflow-x: auto; display: flex; }
-  .stage { min-width: 118px; }
+  .stage-rail { overflow-x: auto; display: flex; scroll-snap-type: x mandatory; }
+  .stage { min-width: 92px; scroll-snap-align: start; }
   .line-detail { padding: 16px 12px; }
   .line-head { align-items: flex-start; flex-direction: column; gap: 6px; }
   .line-stats { flex-wrap: wrap; }

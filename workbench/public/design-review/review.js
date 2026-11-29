@@ -297,6 +297,12 @@
           <li>${state.product === "aso" ? "同屏 3 个 primary；裸显 profile_label。" : "5 个同色 primary；白字蓝底对比度 3.0:1。"}</li>
           <li>样式来自手工复制，未锁定发布版本。</li>
         </ul></section>
+        <section class="panel-section"><div class="p-label">截图证据</div>
+          <div class="evidence-strip">
+            <a href="${product().original["1440"]}" target="_blank" rel="noopener"><img loading="lazy" src="${product().original["1440"]}" alt="原版 1440"><span>原版 · 1440</span></a>
+            <a href="${product().original["390"]}" target="_blank" rel="noopener"><img loading="lazy" src="${product().original["390"]}" alt="原版 390"><span>原版 · 390</span></a>
+          </div>
+        </section>
         <section class="panel-section"><div class="p-label">说明</div><p>原版不是候选，只作为对照基线。三张新方向均使用同一份业务夹具与 V3 Foundation。</p></section>`;
       return;
     }
@@ -315,7 +321,14 @@
         <div class="check-line"><span>控制台错误 / 横向溢出</span><span class="val ${chk ? (chk.issues === 0 ? "ok" : "bad") : ""}">${chk ? chk.issues + " 项" : "待运行"}</span></div>
         <div class="check-line"><span>功能文字 &lt; 11px</span><span class="val ${chk ? (chk.smallText === 0 ? "ok" : "bad") : ""}">${chk ? chk.smallText + " 处" : "待运行"}</span></div>
         <div class="check-line"><span>对比度不足</span><span class="val ${chk ? (chk.contrast === 0 ? "ok" : "bad") : ""}">${chk ? chk.contrast + " 处" : "待运行"}</span></div>
-        <div class="check-line"><span>Impeccable 反模式</span><span class="val ${rev ? "" : ""}">${rev && rev.detector ? rev.detector : "待运行"}</span></div>
+        <div class="check-line"><span>Impeccable 反模式</span><span class="val ${rev ? "" : ""}">${(rev && rev.detector) || (chk && chk.detector) || "待运行"}</span></div>
+      </section>
+      <section class="panel-section"><div class="p-label">截图证据</div>
+        <div class="evidence-strip">
+          <a href="/design-review/evidence/${key}-1440.png" target="_blank" rel="noopener"><img loading="lazy" src="/design-review/evidence/${key}-1440.png" alt="${c.name} 1440"><span>1440 · normal</span></a>
+          <a href="/design-review/evidence/${key}-390.png" target="_blank" rel="noopener"><img loading="lazy" src="/design-review/evidence/${key}-390.png" alt="${c.name} 390"><span>390 · normal</span></a>
+          ${key.startsWith("cdw-") ? `<a href="/design-review/evidence/cdw-a-approval.png" target="_blank" rel="noopener"><img loading="lazy" src="/design-review/evidence/cdw-a-approval.png" alt="审批对话框"><span>审批流程 · 1440</span></a>` : ""}
+        </div>
       </section>
       <section class="panel-section"><div class="p-label">独立评审</div>
         <div class="score-row"><span>首屏主对象清晰</span><strong>${rev ? rev.scores.object : "待评审"}</strong></div>
@@ -349,6 +362,12 @@
       if (state.candidate === "original") return;
       window.open(candidateUrl(state.candidate), "_blank", "noopener");
     };
+    const approval = document.getElementById("approvalLink");
+    const isCdwCandidate = state.product === "cdw" && state.candidate.startsWith("cdw-");
+    approval.hidden = !isCdwCandidate;
+    if (isCdwCandidate) {
+      approval.href = `/candidates/${state.candidate}.html?state=normal&approval=1&theme=${state.theme}`;
+    }
   }
 
   function renderAll() {
