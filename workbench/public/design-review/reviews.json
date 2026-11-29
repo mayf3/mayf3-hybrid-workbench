@@ -1,0 +1,80 @@
+{
+  "aso-a": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "4 / 5",
+      "action": "4 / 5",
+      "density": "4 / 5",
+      "brand": "4.5 / 5",
+      "typography": "4 / 5",
+      "total": "8.0"
+    },
+    "summary": "round 2：关联计数与证据宽度已修；剩余问题是断连时“进行中/需要你”数字变化未解释、移动端无 Bridge 状态。"
+  },
+  "aso-b": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "5 / 5",
+      "action": "4.5 / 5",
+      "density": "4 / 5",
+      "brand": "4 / 5",
+      "typography": "4 / 5",
+      "total": "7.5"
+    },
+    "summary": "round 2：移动端吸底动作已修；零态空间模型仍翻转，阻塞态缺“现在”参照。"
+  },
+  "aso-c": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "3 / 5",
+      "action": "3 / 5",
+      "density": "3 / 5",
+      "brand": "3.5 / 5",
+      "typography": "3.5 / 5",
+      "total": "6.5"
+    },
+    "summary": "round 2：阻塞操作与双写已修；批量确认缺范围/阈值，移动端首屏仍无动作。"
+  },
+  "cdw-a": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "4 / 5",
+      "action": "4 / 5",
+      "density": "3.5 / 5",
+      "brand": "4 / 5",
+      "typography": "4 / 5",
+      "total": "7.5"
+    },
+    "summary": "round 2：900px 裁切已修，平台汇总行已加；回读证据仍偏弱，final2 移动端未看到平台/审批（已补 strip 与审批演示）。"
+  },
+  "cdw-b": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "3.5 / 5",
+      "action": "3.5 / 5",
+      "density": "3 / 5",
+      "brand": "3.5 / 5",
+      "typography": "3.5 / 5",
+      "total": "6.6"
+    },
+    "summary": "round 2：QA 去重、封面/资产头、平台阻塞已加；约 20 个空格仍多，审批仍缺可见控件（已补审批演示）。"
+  },
+  "cdw-c": {
+    "detector": "0 条（静态扫描）",
+    "round": "独立盲评 · round 2",
+    "scores": {
+      "object": "3 / 5",
+      "action": "5 / 5",
+      "density": "4 / 5",
+      "brand": "4.5 / 5",
+      "typography": "4 / 5",
+      "total": "6.4"
+    },
+    "summary": "round 2：零态与 scope 已修；作为发布主界面仍缺矩阵/审批/逐平台回读，跨期分组标签重复（已修）。"
+  }
+}

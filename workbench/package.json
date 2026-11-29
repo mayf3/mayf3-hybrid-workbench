@@ -10,7 +10,8 @@
     "test": "playwright test",
     "test:visual": "playwright test e2e/visual",
     "test:visual:update": "playwright test e2e/visual --update-snapshots",
-    "test:a11y": "playwright test e2e/a11y"
+    "test:a11y": "playwright test e2e/a11y",
+    "test:design": "playwright test -c playwright.design.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",

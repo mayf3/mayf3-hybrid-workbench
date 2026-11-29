@@ -1,0 +1,50 @@
+{
+  "aso-a": {
+    "pages": 10,
+    "issues": 0,
+    "smallText": 0,
+    "contrast": 0,
+    "zoom": 0,
+    "detector": "0 条（静态扫描）"
+  },
+  "aso-b": {
+    "pages": 10,
+    "issues": 0,
+    "smallText": 0,
+    "contrast": 0,
+    "zoom": 0,
+    "detector": "0 条（静态扫描）"
+  },
+  "aso-c": {
+    "pages": 10,
+    "issues": 0,
+    "smallText": 0,
+    "contrast": 0,
+    "zoom": 0,
+    "detector": "0 条（静态扫描）"
+  },
+  "cdw-a": {
+    "pages": 10,
+    "issues": 0,
+    "smallText": 0,
+    "contrast": 0,
+    "zoom": 0,
+    "detector": "0 条（静态扫描）"
+  },
+  "cdw-b": {
+    "pages": 10,
+    "issues": 0,
+    "smallText": 0,
+    "contrast": 0,
+    "zoom": 0,
+    "detector": "0 条（静态扫描）"
+  },
+  "cdw-c": {
+    "pages": 10,
+    "issues": 0,
+    "smallText": 0,
+    "contrast": 0,
+    "zoom": 0,
+    "detector": "0 条（静态扫描）"
+  }
+}

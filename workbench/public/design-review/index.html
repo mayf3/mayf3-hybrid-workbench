@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mayf3 Design Review · V3</title>
+<link rel="stylesheet" href="/v3/foundation.css">
+<link rel="stylesheet" href="/design-review/review.css">
+</head>
+<body class="mf3 review-app">
+<div class="review-shell">
+  <header class="review-top">
+    <div class="review-brand">
+      <span class="review-mark">M</span>
+      <div>
+        <div class="review-name">Mayf3 Design Review</div>
+        <div class="review-sub">Design Intelligence V3 · 6 candidates</div>
+      </div>
+    </div>
+    <div class="review-top-mid" id="topContext"></div>
+    <div class="review-top-actions">
+      <a class="review-link" href="/design-review/README.md" target="_blank" rel="noopener">评审说明</a>
+      <button class="review-tbtn" id="copyBtn">复制摘要</button>
+    </div>
+  </header>
+
+  <main class="review-main">
+    <aside class="review-rail">
+      <div class="rail-block">
+        <div class="rail-label">产品</div>
+        <div class="product-switch" role="tablist" aria-label="产品">
+          <button data-product="aso" class="is-active">Agent Orchestrator</button>
+          <button data-product="cdw">Creator Distribution</button>
+        </div>
+        <div class="product-fact" id="productFact"></div>
+      </div>
+      <div class="rail-block">
+        <div class="rail-label">版本</div>
+        <div class="candidate-list" id="candidateList"></div>
+      </div>
+      <div class="rail-block rail-reco">
+        <div class="rail-label">推荐</div>
+        <div id="recoText"></div>
+      </div>
+      <div class="rail-foot">
+        <span class="mf3-dot success"></span>
+        <span>本地预览 · 无外部服务</span>
+      </div>
+    </aside>
+
+    <section class="review-stage">
+      <div class="stage-toolbar">
+        <div class="tb-group" role="group" aria-label="视图模式">
+          <button data-mode="single" class="is-active">单页</button>
+          <button data-mode="compare">原版对照</button>
+          <button data-mode="grid">三方向</button>
+        </div>
+        <div class="tb-sep"></div>
+        <div class="tb-group" role="group" aria-label="视口">
+          <button data-vp="1440" class="is-active">1440</button>
+          <button data-vp="1024">1024</button>
+          <button data-vp="768">768</button>
+          <button data-vp="390">390</button>
+        </div>
+        <div class="tb-sep"></div>
+        <label class="tb-select"><span>状态</span>
+          <select id="stateSel">
+            <option value="normal">正常</option>
+            <option value="zero">零态</option>
+            <option value="busy">繁忙</option>
+            <option value="blocked">阻塞</option>
+            <option value="error">错误</option>
+          </select>
+        </label>
+        <div class="tb-group" role="group" aria-label="主题">
+          <button data-theme="light" class="is-active">浅色</button>
+          <button data-theme="dark">深色</button>
+        </div>
+        <div class="tb-right">
+          <span class="tb-size" id="sizeLabel">1440 × 900</span>
+          <a class="tb-open" id="approvalLink" target="_blank" rel="noopener" hidden>审批演示 ↗</a>
+          <button class="tb-open" id="openFull">原尺寸打开 ↗</button>
+        </div>
+      </div>
+
+      <div class="stage-canvas" id="stageCanvas">
+        <div class="stage-empty" id="stageEmpty" hidden></div>
+        <div class="frame-single" id="frameSingle">
+          <div class="frame-label"><span id="frameName"></span><span class="frame-note">交互预览 · 预览数据</span></div>
+          <div class="frame-viewport" id="frameViewport">
+            <iframe id="candidateFrame" title="候选页面"></iframe>
+          </div>
+        </div>
+        <div class="frame-compare" id="frameCompare" hidden>
+          <div class="compare-col">
+            <div class="frame-label"><span>原版 · 基线截图</span><span class="frame-note" id="originalNote">1440 × 900</span></div>
+            <div class="compare-shot"><img id="originalImg" alt="原版截图"></div>
+          </div>
+          <div class="compare-col">
+            <div class="frame-label"><span id="compareName"></span><span class="frame-note">交互预览 · 预览数据</span></div>
+            <div class="frame-viewport" id="compareViewport">
+              <iframe id="compareFrame" title="候选对照"></iframe>
+            </div>
+          </div>
+        </div>
+        <div class="frame-grid" id="frameGrid" hidden></div>
+      </div>
+    </section>
+
+    <aside class="review-panel">
+      <div class="panel-head">
+        <div id="panelTitle"></div>
+        <div class="mf3-meta" id="panelMode"></div>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+  </main>
+</div>
+<script src="/v3/app.js"></script>
+<script src="/design-review/review.js"></script>
+</body>
+</html>

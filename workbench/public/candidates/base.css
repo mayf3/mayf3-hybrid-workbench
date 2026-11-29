@@ -1,0 +1,14 @@
+html, body { height: 100%; }
+body.mf3 { margin: 0; }
+button { border: 0; background: none; padding: 0; }
+[hidden] { display: none !important; }
+::selection { background: var(--mf-accent-soft); }
+
+/* iOS zooms the page when a focused input is below 16px. */
+@media (max-width: 640px) {
+  .mf3-input,
+  .mf3-select,
+  .mf3-textarea {
+    font-size: 16px !important;
+  }
+}

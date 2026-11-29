@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASO · 配对工作站（Association-first）</title>
+<link rel="stylesheet" href="/v3/foundation.css">
+<link rel="stylesheet" href="/candidates/base.css">
+<link rel="stylesheet" href="/candidates/aso-c.css">
+</head>
+<body class="mf3 pair-app">
+<div class="pair-shell" id="app">
+  <header class="pair-top">
+    <div class="pair-brand">
+      <span class="pair-mark">M</span>
+      <span class="pair-name">Orchestrator</span>
+      <span class="pair-env">本地</span>
+    </div>
+    <nav class="pair-views" aria-label="视图">
+      <button class="is-active" data-view="pair">配对台</button>
+      <button data-view="work">工作项</button>
+      <button data-view="audit">审计</button>
+    </nav>
+    <div class="pair-status">
+      <span class="mf3-dot success" data-bridge-dot></span>
+      <span data-bridge-label>Bridge 已连接</span>
+      <button class="pair-textbtn" id="batchBtn">批量确认高置信</button>
+      <button class="mf3-icon-btn" id="themeBtn" aria-label="切换主题">◐</button>
+      <button class="mf3-icon-btn" id="pauseBtn" aria-label="暂停调度" aria-pressed="false">Ⅱ</button>
+    </div>
+  </header>
+
+  <div class="pair-banner" id="bannerSlot"></div>
+
+  <div class="pair-mobile-tabs" role="tablist" aria-label="面板">
+    <button class="is-active" data-pane="center">匹配</button>
+    <button data-pane="local">本地会话</button>
+    <button data-pane="remote">远端对话</button>
+  </div>
+
+  <main class="pair-main">
+    <aside class="pane pane-local" data-pane-el="local" aria-label="本地会话">
+      <div class="pane-head">
+        <h2 class="pane-title">本地会话</h2>
+        <span class="pane-count" id="localCount"></span>
+      </div>
+      <div class="pane-filter">
+        <input class="mf3-input" id="localSearch" type="search" placeholder="搜索会话或项目" aria-label="搜索本地会话">
+      </div>
+      <div class="pane-list" id="localList"></div>
+      <div class="pane-foot">Codex / ZCode · 只读本地索引</div>
+    </aside>
+
+    <section class="pair-center" data-pane-el="center">
+      <div class="center-head">
+        <div>
+          <h1 class="center-title">配对台</h1>
+          <p class="center-sub" id="centerSub"></p>
+        </div>
+        <div class="center-stats" id="centerStats"></div>
+      </div>
+
+      <div class="pair-stage" id="pairStage"></div>
+
+      <div class="queue-block" id="queueBlock">
+        <div class="queue-head">
+          <h2 class="queue-title">匹配队列</h2>
+          <span class="mf3-meta" id="queueCount"></span>
+        </div>
+        <div class="queue-table-wrap">
+          <table class="mf3-table queue-table">
+            <thead>
+              <tr><th>匹配</th><th>本地会话</th><th>远端对话</th><th class="num">置信</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="queueBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="work-view" id="workView" hidden></div>
+      <div class="audit-view" id="auditView" hidden></div>
+    </section>
+
+    <aside class="pane pane-remote" data-pane-el="remote" aria-label="远端对话">
+      <div class="pane-head">
+        <h2 class="pane-title">远端对话</h2>
+        <span class="pane-count" id="remoteCount"></span>
+      </div>
+      <div class="pane-filter">
+        <input class="mf3-input" id="remoteSearch" type="search" placeholder="搜索远端对话" aria-label="搜索远端对话">
+      </div>
+      <div class="pane-list" id="remoteList"></div>
+      <div class="pane-foot">ChatGPT / Gemini · 仅标签元数据</div>
+    </aside>
+  </main>
+</div>
+<script src="/v3/app.js"></script>
+<script src="/v3/aso-fixtures.js"></script>
+<script src="/candidates/aso-c.js"></script>
+</body>
+</html>
