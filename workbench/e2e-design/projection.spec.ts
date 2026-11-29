@@ -180,3 +180,61 @@ test("Review console · product, candidate, viewport, state and theme switch", a
   await page.locator('[data-theme="dark"]').click();
   await expect(page.locator("#candidateFrame")).toHaveAttribute("src", /theme=dark/);
 });
+
+test("ASO B · zero state keeps the two-pane model", async ({ page }) => {
+  await open(page, "aso-b", "zero");
+  const cols = await page.locator(".inbox-main").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  expect(cols).toBeGreaterThanOrEqual(2);
+  await expect(page.locator(".reading")).toBeVisible();
+  await expect(page.locator(".reading-empty")).toContainText("今天没有需要你处理的事");
+});
+
+test("ASO C · batch confirm shows scope and threshold", async ({ page }) => {
+  await open(page, "aso-c", "normal");
+  await expect(page.locator("#batchBtn")).toContainText("≥85%");
+  await expect(page.locator("#batchBtn")).toContainText("2");
+});
+
+for (const candidate of ["aso-a", "aso-b", "aso-c", "cdw-a", "cdw-c"]) {
+  test(`${candidate} · mobile primary action is reachable`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, candidate, "normal");
+    if (candidate === "aso-a") {
+      await page.locator("#needsList .mf3-row").first().click();
+      await page.waitForTimeout(350);
+    }
+    const selector =
+      candidate === "aso-a" ? "#inspectorActions .mf3-btn-primary" :
+      candidate === "aso-b" ? ".reading-actions .mf3-btn-primary" :
+      candidate === "aso-c" ? ".pair-actions .mf3-btn-primary" :
+      "#mobileActionBar .mf3-btn-primary";
+    const primary = page.locator(selector).first();
+    await expect(primary).toBeVisible();
+    const box = await primary.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(845);
+  });
+}
+
+test("ASO A · inspector actions do not overlay the scrolling body", async ({ page }) => {
+  await open(page, "aso-a", "normal");
+  const pos = await page.locator("#inspectorActions").evaluate((el) => getComputedStyle(el).position);
+  expect(pos).toBe("static");
+});
+
+test("CDW A · fixed mobile bar reserves space", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "cdw-a", "normal");
+  const padding = await page.locator(".desk-main").evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+  const bar = await page.locator("#mobileActionBar").boundingBox();
+  expect(padding).toBeGreaterThanOrEqual(bar!.height);
+});
+
+test("CDW C · fixed mobile bar reserves space", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "cdw-c", "normal");
+  const padding = await page.locator(".gate-main").evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+  const bar = await page.locator("#mobileActionBar").boundingBox();
+  expect(padding).toBeGreaterThanOrEqual(bar!.height);
+});

@@ -170,6 +170,26 @@
     }
   ];
 
+  const evidenceByEpisode = {
+    EP59: {
+      youtube: { link: null, contentId: null, readbackAt: null, status: "未提交", hash: null, source: "Postiz API（预览）", integrity: "none" },
+      bilibili: { link: null, contentId: null, readbackAt: null, status: "失败 · 授权过期", hash: null, source: "biliup（预览）", integrity: "none" },
+      xiaoyuzhou: { link: "https://example.com/preview/xiaoyuzhou-ep59", contentId: "PREVIEW-XZ-EP59", readbackAt: null, status: "人工确认待发布", hash: null, source: "人工辅助（预览）", integrity: "partial" },
+      wechat_channels: { link: null, contentId: null, readbackAt: null, status: "未开始", hash: null, source: "独立浏览器（预览）", integrity: "none" },
+      rss: { link: null, contentId: null, readbackAt: null, status: "未配置", hash: null, source: "RSS 托管（预览）", integrity: "none" }
+    },
+    EP58: {
+      youtube: { link: "https://example.com/preview/youtube-ep58", contentId: "PREVIEW-YT-EP58", readbackAt: "2026-11-22 18:40", status: "已发布 · 回读通过", hash: "sha256:PREVIEW-EP58-YT", source: "Postiz API（预览）", integrity: "complete" },
+      bilibili: { link: null, contentId: "PREVIEW-BILI-EP58", readbackAt: null, status: "已提交 · 未验证", hash: null, source: "biliup（预览）", integrity: "partial" },
+      xiaoyuzhou: { link: "https://example.com/preview/xiaoyuzhou-ep58", contentId: "PREVIEW-XZ-EP58", readbackAt: "2026-11-23 10:12", status: "已发布 · 人工确认", hash: null, source: "人工确认（预览）", integrity: "manual" },
+      wechat_channels: { link: null, contentId: null, readbackAt: null, status: "未开始", hash: null, source: "独立浏览器（预览）", integrity: "none" }
+    },
+    EP57: {
+      youtube: { link: null, contentId: null, readbackAt: null, status: "失败 · 配额", hash: null, source: "Postiz API（预览）", integrity: "none" }
+    }
+  };
+  baseEpisodes.forEach((ep) => { ep.evidence = evidenceByEpisode[ep.id] || {}; });
+
   function clone(ep) {
     return JSON.parse(JSON.stringify(ep));
   }

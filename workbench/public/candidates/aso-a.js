@@ -68,7 +68,7 @@
     );
     if (data.state === "blocked") {
       document.getElementById("bannerSlot").appendChild(
-        el(`<p class="blocked-scope">列表聚焦 2 项高风险；其余 2 个工作项与 2 个进行中任务没有消失，恢复 Bridge 后回到列表。</p>`)
+        el(`<p class="blocked-scope">列表聚焦 2 项高风险（Bilibili 扫码失败、Pilot 回读未知）。H-1042 登录页回传、H-1041 关联候选暂挂；语义 Token 整理、发布脚本修复继续在后台运行。恢复 Bridge 后全部回到列表。</p>`)
       );
     }
   }
@@ -86,6 +86,10 @@
     if (c.needs > 0) items.push(`<strong>${c.needs}</strong> 项需要你`);
     else items.push(`<strong>0</strong> 项需要你`);
     items.push(`<strong>${c.progress}</strong> 项进行中`);
+    const matchList = data.matches || [];
+    const confirmed = matchList.filter((m) => m.state === "confirmed").length;
+    const proposed = matchList.filter((m) => m.state === "proposed" || m.state === "ambiguous").length;
+    if (matchList.length) items.push(`关联 <strong>${confirmed}</strong> 已确认 · <strong>${proposed}</strong> 待确认`);
     if (data.state === "busy") items.push(`<strong>2</strong> 项高风险`);
     if (!data.banner) items.push(`<span class="mf3-dot ${data.summary.bridgeTone}" style="display:inline-block;margin-right:6px"></span>Chrome Bridge ${data.summary.bridge}`);
     if (data.state === "error") items.push(`快照 16:04`);

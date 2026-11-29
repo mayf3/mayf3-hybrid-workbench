@@ -264,6 +264,23 @@
 .qa-band .sep { color: var(--mf-text-muted); }
 .qa-band .mf3-btn { margin-left: auto; min-height: 24px; font-size: 11px; }
 
+.lane-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 7px 0;
+  font-size: 11px;
+  color: var(--mf-text-muted);
+  border-bottom: 1px solid var(--mf-line);
+}
+
+.lane-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.lane-legend .lg { width: 5px; height: 5px; border-radius: 50%; background: var(--mf-unknown); }
+.lane-legend .lg.ok { background: var(--mf-success); }
+.lane-legend .lg.warn { background: var(--mf-warning); }
+.lane-legend .lg.bad { background: var(--mf-danger); }
+.lane-legend .lg.none { background: var(--mf-line-strong); }
+
 /* Lanes */
 
 .lane-block { margin-top: 6px; }

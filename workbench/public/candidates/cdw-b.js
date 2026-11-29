@@ -68,10 +68,11 @@
     }
     if (stage === "APPROVE") {
       if (ep.approval.state === "approved") return { cls: "ok", label: "已批准", title: `${ep.approval.human}` };
-      return { cls: "none", label: "—", title: "尚未审批" };
+      if (ep.qa === "blocked") return { cls: "none", label: "未到达", title: "QA 未通过，审批未到达" };
+      return { cls: "warn", label: "未审批", title: "需要审批人与确认短语" };
     }
     if (stage === "QUEUE") {
-      if (!task) return { cls: "none", label: "—", title: "没有排队任务" };
+      if (!task) return { cls: "none", label: "未排队", title: "没有排队任务" };
       if (task.state === "READY") return { cls: "warn", label: "待运行", title: task.label };
       if (task.state === "FAILED") return { cls: "bad", label: "失败", title: task.label };
       if (task.state === "PUBLISHED") return { cls: "ok", label: "已完成", title: task.label };
@@ -82,16 +83,20 @@
       if (p.state === "submitted") return { cls: "unknown", label: "已提交", title: p.evidence };
       if (p.state === "failed") return { cls: "bad", label: "失败", title: p.evidence };
       if (p.state === "manual") return { cls: "warn", label: "人工", title: p.evidence };
-      if (["auth", "scan", "config"].includes(p.state)) return { cls: "warn", label: "待授权", title: p.evidence };
+      if (p.state === "auth" || p.state === "scan") return { cls: "warn", label: "待授权", title: p.evidence };
+      if (p.state === "config") return { cls: "warn", label: "待配置", title: p.evidence };
       if (p.state === "ready") return { cls: "none", label: "待发布", title: p.evidence };
-      return { cls: "none", label: "—", title: p.evidence };
+      if (p.state === "blocked") return { cls: "none", label: "不适用", title: p.evidence };
+      if (p.state === "manual_unverified") return { cls: "unknown", label: "待核实", title: p.evidence };
+      return { cls: "none", label: "未到达", title: p.evidence };
     }
     // READBACK
     if (p.state === "published") return { cls: "ok", label: "已回读", title: p.evidence };
-    if (p.state === "submitted" || p.state === "unknown") return { cls: "unknown", label: "未知", title: "没有回读证据，不视为已发布" };
+    if (p.state === "submitted" || p.state === "unknown") return { cls: "unknown", label: "缺证据", title: "没有回读证据，不视为已发布" };
     if (p.state === "manual_unverified") return { cls: "unknown", label: "未核实", title: p.evidence };
+    if (p.state === "blocked" || p.state === "config") return { cls: "none", label: "不适用", title: p.evidence };
     if (task && task.state === "PUBLISHED") return { cls: "ok", label: "人工确认", title: task.evidence };
-    return { cls: "none", label: "—", title: "尚未发布" };
+    return { cls: "none", label: "未到达", title: "尚未发布，回读未到达" };
   }
 
   function renderStages() {
@@ -125,6 +130,10 @@
       : `<span class="mf3-dot success"></span><strong>QA 通过</strong><span>${current.qaChecks.length}/${current.qaChecks.length} 项</span><span class="sep">·</span><span>审批 ${current.approval.state === "approved" ? "已记录" : "未记录"}</span>`;
     const bandFix = document.getElementById("bandFix");
     if (bandFix) bandFix.addEventListener("click", simulateCover);
+    const legend = document.getElementById("laneLegend");
+    if (legend) {
+      legend.innerHTML = `<span><i class="lg ok"></i>已回读/完成</span><span><i class="lg warn"></i>待处理</span><span><i class="lg bad"></i>失败</span><span><i class="lg unknown"></i>未知/缺证据</span><span><i class="lg none"></i>不适用/未到达</span>`;
+    }
     document.getElementById("laneBody").innerHTML = current.platforms
       .map((p) => {
         const labels = { APPROVE: "审批", QUEUE: "排队", PUBLISH: "发布", READBACK: "回读" };

@@ -98,6 +98,10 @@
 
     if (data.state === "zero" || decisions.length === 0) {
       shell.classList.add("is-zero");
+      const zeroReading = document.getElementById("readingEmpty");
+      zeroReading.hidden = false;
+      readingInner.hidden = true;
+      zeroReading.innerHTML = `<p class="mf3-h2">今天没有需要你处理的事</p><p class="mf3-meta">最近一次回传：${esc(data.lastDelivered || "H-1031 · 播客封面方向审查 · 今天 14:20")}。收件箱保留为左栏，详情面不切走空间。</p><div class="mf3-row-flex" style="margin-top:10px"><button class="mf3-btn mf3-btn-secondary mf3-btn-sm">查看最近完成</button><button class="mf3-btn mf3-btn-quiet mf3-btn-sm">新建交接</button></div>`;
       listSummary.innerHTML = `<strong>0</strong> 条待处理 · 最近回传 14:20`;
       listGroups.innerHTML = `
         <div class="zero-block">
@@ -158,7 +162,7 @@
     readingInner.hidden = false;
     document.getElementById("readingKicker").textContent = `${d.stateLabel} · ${d.id}`;
     document.getElementById("readingTitle").textContent = d.title;
-    document.getElementById("readingMeta").innerHTML = `<span class="mf3-tag ${esc(d.tone)}">${esc(d.stateLabel)}</span><span>${esc(d.source.label)} → ${esc(d.remote.label)}</span>${data.state === "blocked" || data.state === "error" ? "<span>· 快照 15:58</span>" : ""}`;
+    document.getElementById("readingMeta").innerHTML = `<span class="mf3-tag ${esc(d.tone)}">${esc(d.stateLabel)}</span><span>${esc(d.source.label)} → ${esc(d.remote.label)}</span>${data.state === "blocked" || data.state === "error" ? "<span>· 现在 16:30 · 快照 15:58</span>" : ""}`;
     document.getElementById("readingWhy").textContent = d.why;
     document.getElementById("readingEvidence").innerHTML = d.evidence.map((e) => `<li>${esc(e)}</li>`).join("");
     document.getElementById("readingConsequence").textContent = d.consequence;

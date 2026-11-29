@@ -28,10 +28,13 @@
   if (bridgeDot) bridgeDot.className = `mf3-dot ${data.summary.bridgeTone || "unknown"}`;
   const frozen = data.state === "blocked" || data.state === "error";
   const batchBtn = document.getElementById("batchBtn");
-  if (frozen || !matches.some((m) => m.state === "proposed")) {
+  const eligibleCount = matches.filter((m) => m.state === "proposed" && (m.confidence || 0) >= 0.85).length;
+  batchBtn.textContent = `批量确认 ≥85%（${eligibleCount}）`;
+  batchBtn.title = `作用范围：当前 ${eligibleCount} 条置信度 ≥85% 的待确认候选；确认只建立关联，不发送任务`;
+  if (frozen || eligibleCount === 0) {
     batchBtn.setAttribute("aria-disabled", "true");
     batchBtn.style.opacity = "0.5";
-    batchBtn.title = frozen ? "Bridge 断开：暂不能确认新关联" : "没有待确认的候选";
+    batchBtn.title = frozen ? "Bridge 断开：暂不能确认新关联" : "没有达到 85% 门槛的待确认候选";
   }
 
   const pauseBtn = document.getElementById("pauseBtn");
@@ -330,8 +333,8 @@
       return;
     }
     dialog(root, {
-      title: `批量确认 ${eligible.length} 条高置信关联？`,
-      meta: "只建立关联，不发送任务",
+      title: `批量确认 ${eligible.length} 条置信度 ≥85% 的候选？`,
+      meta: "作用范围：当前列出的候选；阈值 85%；确认只建立关联，不发送任务",
       body: `<ul class="mf3-stack-sm" style="font-size:12px">${eligible.map((m) => `<li>${esc(m.id)} · ${Math.round(m.confidence * 100)}% · ${esc(m.note)}</li>`).join("")}</ul>`,
       confirmLabel: `确认 ${eligible.length} 条`,
       onConfirm: () => {

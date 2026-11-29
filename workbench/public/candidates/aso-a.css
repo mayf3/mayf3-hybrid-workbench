@@ -476,11 +476,24 @@
   z-index: 40;
 }
 
+#inspectorContent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
 .inspector-empty {
   padding: 30px 24px;
   display: grid;
   gap: 8px;
   align-content: start;
+}
+
+.mf3-inspector-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .inspector-head {
@@ -599,6 +612,8 @@
 }
 
 .inspector-actions {
+  position: static;
+  flex: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;

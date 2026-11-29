@@ -835,7 +835,7 @@
 }
 
 .mf3-table tr.is-selected td:first-child {
-  box-shadow: inset 2px 0 0 var(--mf-accent);
+  font-weight: 600;
 }
 
 /* ---------- Rows / lists ---------- */

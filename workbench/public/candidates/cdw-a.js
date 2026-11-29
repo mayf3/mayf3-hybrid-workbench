@@ -57,6 +57,17 @@
     }
   });
 
+  function evidenceFor(p) {
+    return (current.evidence && current.evidence[p.id]) || {
+      link: null, contentId: null, readbackAt: null,
+      status: "未取得证据", hash: null, source: "—", integrity: "none"
+    };
+  }
+
+  function integrityLabel(v) {
+    return ({ complete: "完整", partial: "部分", manual: "人工确认", none: "未取得" })[v] || "未知";
+  }
+
   function renderRail() {
     document.getElementById("epList").innerHTML = episodes
       .map((ep) => {
@@ -155,6 +166,7 @@
         <span class="mf3-dot unknown"></span><span>${needConfig} 待配置/核实</span>
         <span class="grow"></span>
         <span class="last-evidence">${lastEvidence ? `最近回读：${esc(lastEvidence)}` : "本期尚无回读"}</span>
+        <span class="mf3-tag ${current.approval.state === "approved" ? "success" : "unknown"}">审批${current.approval.state === "approved" ? "已记录" : "未记录"}</span>
         <button class="mf3-btn mf3-btn-secondary mf3-btn-sm strip-approve" id="stripApprove">${current.qa === "blocked" ? "审批被锁定" : "审批并排期"}</button>
         <button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="stripToMatrix">查看发布矩阵</button>`;
       document.getElementById("stripToMatrix").addEventListener("click", () => {
@@ -168,6 +180,16 @@
           openApproval();
         }
       });
+    }
+
+    const media = document.getElementById("mediaMeta");
+    if (media) {
+      const audio = current.assets.find((a) => a.name.includes("音频"));
+      const video = current.assets.find((a) => a.name.includes("视频"));
+      media.innerHTML = `
+        <div class="row"><span>音频</span><strong>${esc(audio ? audio.detail : "未取得")}</strong></div>
+        <div class="row"><span>视频</span><strong>${esc(video ? video.detail : "未取得")}</strong></div>
+        <div class="row"><span>可播放预览</span><strong>预览不提供媒体文件</strong></div>`;
     }
 
     const okAssets = current.assets.filter((a) => a.ok).length;
@@ -214,6 +236,21 @@
       approveBtn.textContent = "审批并排期";
       reason.textContent = "需要人工确认；批准后摘要锁定，发布逐平台回读。";
     }
+
+    const bar = document.getElementById("mobileActionBar");
+    if (bar) {
+      const blocked = current.qa !== "passed";
+      const approved = current.approval.state === "approved";
+      bar.innerHTML = blocked
+        ? `<button class="mf3-btn mf3-btn-primary" id="mFix">补传封面</button><button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="mMatrix">矩阵</button><span class="reason">QA 未通过，审批锁定</span>`
+        : approved
+        ? `<button class="mf3-btn mf3-btn-primary" id="mSchedule">排期发布</button><button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="mMatrix">矩阵</button><span class="reason">已批准，等待排期</span>`
+        : `<button class="mf3-btn mf3-btn-primary" id="mApprove">审批并排期</button><button class="mf3-btn mf3-btn-quiet mf3-btn-sm" id="mMatrix">矩阵</button><span class="reason">QA 已通过</span>`;
+      document.getElementById("mFix")?.addEventListener("click", simulateCover);
+      document.getElementById("mApprove")?.addEventListener("click", openApproval);
+      document.getElementById("mSchedule")?.addEventListener("click", () => toast(root, "已排期（预览）"));
+      document.getElementById("mMatrix")?.addEventListener("click", () => document.getElementById("matrix").scrollIntoView({ block: "start", behavior: "smooth" }));
+    }
   }
 
   function actionFor(p) {
@@ -229,10 +266,20 @@
     const p = current.platforms.find((x) => x.id === pid);
     if (!p) return;
     if (kind === "evidence") {
+      const ev = evidenceFor(p);
       dialog(root, {
-        title: `${p.name} · 状态证据`,
+        title: `${p.name} · 发布证据`,
         meta: `${p.stateLabel} · ${p.route}`,
-        body: `<div class="mf3-kv"><dt>账号</dt><dd>${esc(p.account)}</dd><dt>最近证据</dt><dd>${esc(p.evidence)}</dd><dt>语义</dt><dd>${p.state === "published" ? "有真实回读证据" : p.state === "submitted" ? "已提交不等于已发布" : "见状态标签"}</dd></div>`,
+        body: `<div class="mf3-kv">
+          <dt>发布链接</dt><dd>${ev.link ? `<a href="${esc(ev.link)}" target="_blank" rel="noopener">${esc(ev.link)}</a>` : "未取得"}</dd>
+          <dt>内容 ID</dt><dd class="mf3-mono">${ev.contentId ? esc(ev.contentId) : "未取得"}</dd>
+          <dt>回读时间</dt><dd>${ev.readbackAt ? esc(ev.readbackAt) : "未取得"}</dd>
+          <dt>回读状态</dt><dd>${esc(ev.status)}</dd>
+          <dt>内容指纹</dt><dd class="mf3-mono">${ev.hash ? esc(ev.hash) : "未取得"}</dd>
+          <dt>证据来源</dt><dd>${esc(ev.source)}</dd>
+          <dt>证据完整性</dt><dd>${esc(integrityLabel(ev.integrity))}</dd>
+        </div>
+        <p class="mf3-micro" style="margin-top:10px">预览证据使用 example.com 链接与 PREVIEW 标识；真实接入时替换为平台回读值。未取得即显示未取得，不推测。</p>`,
         confirmLabel: "关闭",
         cancelLabel: "关闭"
       });

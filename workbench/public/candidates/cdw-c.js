@@ -110,6 +110,16 @@
     document.querySelectorAll("[data-act]").forEach((b) =>
       b.addEventListener("click", () => act(b.dataset.id, b.dataset.act))
     );
+    const bar = document.getElementById("mobileActionBar");
+    if (bar) {
+      const openDec = decisions.find((d) => d.id === openId);
+      bar.innerHTML = openDec
+        ? `<button class="mf3-btn mf3-btn-primary" id="barAct">${esc(openDec.action)}</button><span class="reason">${esc(openDec.title)}</span>`
+        : `<span class="reason">没有待处理的决定</span>`;
+      const barAct = document.getElementById("barAct");
+      if (barAct) barAct.addEventListener("click", () => act(openDec.id, openDec.kind));
+    }
+
     document.querySelectorAll("[data-evidence]").forEach((b) =>
       b.addEventListener("click", () => {
         const d = decisions.find((x) => x.id === b.dataset.evidence);
