@@ -464,6 +464,8 @@
   .mobile-actionbar .reason { width: 100%; order: 3; font-size: 11px; color: var(--mf-text-muted); }
   .desk-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .strip-approve { display: none; }
+  /* Mobile keeps exactly one primary: the current-decision fixed bar. */
+  #approveBtn { display: none; }
 }
 
 /* Timeline */
