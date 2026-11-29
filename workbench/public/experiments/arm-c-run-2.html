@@ -1,0 +1,1724 @@
+<!doctype html>
+<html lang="zh-CN" class="mf3">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>待你判断 · 会话编排台</title>
+<link rel="stylesheet" href="/v3/foundation.css">
+<style>
+  /* Root token scale: keep 1rem = 16px when .mf3 is on <html>. */
+  html.mf3 { font-size: 16px; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-size: var(--mf-text-body);
+    line-height: var(--mf-leading-normal);
+    color: var(--mf-text-primary);
+    background: var(--mf-surface-canvas);
+  }
+  [hidden] { display: none !important; }
+
+  .app {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--mf-surface-canvas);
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar { gap: 12px; padding: 0 20px; }
+  .tb-actions { display: flex; align-items: center; gap: 2px; }
+  .tb-btn {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 8px;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--mf-text-secondary);
+  }
+  .tb-btn .mf3-dot { position: relative; top: 0; }
+  .preview-btn {
+    height: 24px;
+    min-height: 24px;
+    padding: 0 8px;
+    border-color: var(--mf-line);
+    color: var(--mf-text-muted);
+    font-size: 11px;
+    background: transparent;
+  }
+  .preview-btn:hover { color: var(--mf-text-primary); background: var(--mf-surface-hover); }
+  .preview-short { display: none; }
+  .tb-more-btn { display: none; }
+  .tb-menu {
+    position: fixed;
+    top: calc(var(--mf-topbar) - 2px);
+    right: 12px;
+    z-index: 200;
+    min-width: 184px;
+    padding: 6px;
+    display: grid;
+    gap: 1px;
+    background: var(--mf-surface-raised);
+    border: 1px solid var(--mf-line);
+    border-radius: var(--mf-radius-panel);
+    box-shadow: var(--mf-shadow-float);
+  }
+  .tb-menu[hidden] { display: none; }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--mf-radius-control);
+    background: transparent;
+    color: var(--mf-text-primary);
+    font-size: 13px;
+    text-align: left;
+  }
+  .menu-item:hover { background: var(--mf-surface-hover); }
+  .menu-sep { height: 1px; margin: 4px 6px; background: var(--mf-line); }
+
+  /* ---------- State band ---------- */
+  .band {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-height: 40px;
+    padding: 7px 20px;
+    border-bottom: 1px solid var(--mf-line);
+    background: var(--mf-surface-canvas);
+    font-size: var(--mf-text-meta);
+    color: var(--mf-text-secondary);
+  }
+  .band strong {
+    color: var(--mf-text-primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .band .sep { color: var(--mf-text-muted); }
+  .band .part { display: inline-block; }
+  .band .part + .part::before {
+    content: "·";
+    margin-right: 5px;
+    color: var(--mf-text-muted);
+  }
+  .band .lead {
+    flex-basis: 100%;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--mf-text-secondary);
+    padding-top: 1px;
+  }
+  .band .alert { color: var(--mf-warning); font-weight: 500; }
+  .band .danger { color: var(--mf-danger); font-weight: 500; }
+
+  /* ---------- Blocking banner ---------- */
+  .banner {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 10px 20px 11px;
+    background: var(--mf-surface-default);
+    border-bottom: 1px solid var(--mf-line);
+    border-left: 2px solid var(--mf-danger);
+  }
+  .b-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .b-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mf-text-primary);
+  }
+  .b-body {
+    max-width: 92ch;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--mf-text-secondary);
+    text-wrap: pretty;
+  }
+  .b-actions { flex: none; display: flex; align-items: center; gap: 4px; }
+
+  /* ---------- Workspace ---------- */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 372px minmax(0, 1fr);
+  }
+  .workspace.is-zero { display: block; overflow-y: auto; }
+
+  /* ---------- Queue ---------- */
+  .queue {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px 16px 28px;
+    border-right: 1px solid var(--mf-line);
+    background: var(--mf-surface-canvas);
+  }
+  .queue-head { padding: 0 8px; }
+  .queue-title {
+    font-family: var(--mf-font-display);
+    font-size: 26px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--mf-text-primary);
+  }
+  .queue-count {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--mf-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 8px 8px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--mf-line);
+    border-radius: var(--mf-radius-hairline);
+    background: transparent;
+    color: var(--mf-text-secondary);
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background var(--mf-duration-fast) var(--mf-ease), border-color var(--mf-duration-fast) var(--mf-ease);
+  }
+  .chip:hover { background: var(--mf-surface-hover); }
+  .chip .n { color: var(--mf-text-muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+  .chip[aria-pressed="true"] {
+    background: var(--mf-surface-selected);
+    border-color: color-mix(in srgb, var(--mf-accent) 36%, transparent);
+    color: var(--mf-text-primary);
+    font-weight: 600;
+  }
+  .chip[aria-pressed="true"] .n { color: var(--mf-text-secondary); }
+
+  .q-list { border-top: 1px solid var(--mf-line); }
+  .q-row {
+    border-top: 0;
+    border-right: 0;
+    border-radius: 0;
+    min-height: 56px;
+    padding: 8px;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .q-row .mf3-dot { margin-top: 7px; }
+  .q-row .mf3-row-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+    font-size: 14px;
+    line-height: 1.45;
+    font-weight: 500;
+  }
+  .q-row .mf3-row-sub {
+    font-size: 12px;
+    line-height: 1.5;
+    margin-top: 2px;
+  }
+  .q-row .mf3-row-aside {
+    font-size: 12px;
+    color: var(--mf-text-muted);
+    padding-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .q-row.is-deferred { opacity: 0.62; }
+  .q-row.is-leaving {
+    animation: rowLeave 160ms var(--mf-ease) forwards;
+    background: var(--mf-surface-selected);
+  }
+  @keyframes rowLeave {
+    to { opacity: 0; transform: translateX(-6px); }
+  }
+  .risk-high { color: var(--mf-danger); font-weight: 600; }
+  .risk-mid { color: var(--mf-text-secondary); }
+
+  .queue-empty {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    padding: 20px 8px 24px;
+    font-size: 13px;
+    color: var(--mf-text-muted);
+  }
+
+  .qsection { margin-top: 20px; }
+  .qsection-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 8px 8px;
+    border-bottom: 1px solid var(--mf-line);
+  }
+  .qsection-title {
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--mf-text-secondary);
+  }
+  .qsection-meta {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--mf-text-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .s-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 10px;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--mf-line);
+  }
+  .s-name {
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 500;
+    color: var(--mf-text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .s-main { min-width: 0; }
+  .s-sub {
+    margin-top: 1px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--mf-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .assoc {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 1px 6px;
+    border: 1px solid var(--mf-line);
+    border-radius: var(--mf-radius-hairline);
+    background: transparent;
+    color: var(--mf-text-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .assoc.ok {
+    color: var(--mf-success);
+    background: var(--mf-success-soft);
+    border-color: color-mix(in srgb, var(--mf-success) 28%, transparent);
+  }
+  .assoc.pending {
+    color: var(--mf-info);
+    background: var(--mf-info-soft);
+    border-color: color-mix(in srgb, var(--mf-info) 28%, transparent);
+  }
+  .assoc.ambig {
+    color: var(--mf-warning);
+    background: var(--mf-warning-soft);
+    border-color: color-mix(in srgb, var(--mf-warning) 28%, transparent);
+  }
+  .assoc-btn { cursor: pointer; font-family: inherit; }
+  .assoc-btn:hover { filter: brightness(0.98); text-decoration: underline; text-underline-offset: 2px; }
+
+  .c-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-bottom: 1px solid var(--mf-line);
+  }
+  .c-title {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--mf-text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .c-meta {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--mf-text-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .kbd-hint {
+    padding: 16px 8px 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--mf-text-muted);
+  }
+
+  /* ---------- Detail ---------- */
+  .detail {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--mf-surface-default);
+  }
+  .detail-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 26px 40px 32px;
+  }
+  .detail-inner { max-width: 760px; }
+  .back-btn { display: none; margin-bottom: 14px; }
+
+  .obj-head { padding-bottom: 20px; border-bottom: 1px solid var(--mf-line); }
+  .obj-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .obj-id {
+    font-family: var(--mf-font-display);
+    font-size: 32px;
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--mf-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .obj-title {
+    margin-top: 10px;
+    max-width: 34em;
+    font-size: 21px;
+    line-height: 1.45;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--mf-text-primary);
+    text-wrap: pretty;
+  }
+  .obj-meta {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--mf-text-muted);
+    text-wrap: pretty;
+  }
+  .obj-meta .sep { margin: 0 6px; color: var(--mf-text-muted); }
+
+  .d-section { padding-top: 20px; }
+  .d-section + .d-section { margin-top: 20px; border-top: 1px solid var(--mf-line); }
+  .d-section h3 {
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--mf-text-primary);
+    margin-bottom: 8px;
+  }
+  .d-section p {
+    max-width: 68ch;
+    font-size: 14px;
+    line-height: 1.72;
+    color: var(--mf-text-secondary);
+    text-wrap: pretty;
+  }
+  .ev-list { display: grid; gap: 7px; margin-top: 10px; }
+  .ev-list li {
+    position: relative;
+    padding-left: 14px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--mf-text-secondary);
+    max-width: 68ch;
+  }
+  .ev-list li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.66em;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--mf-line-strong);
+  }
+  .fact-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--mf-text-muted);
+  }
+  .kv {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 8px 16px;
+    font-size: 13px;
+  }
+  .kv dt { font-size: 12px; line-height: 1.6; color: var(--mf-text-muted); }
+  .kv dd {
+    margin: 0;
+    min-width: 0;
+    color: var(--mf-text-primary);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .kv .id { margin-left: 4px; font-family: var(--mf-font-mono); font-size: 11.5px; color: var(--mf-text-muted); }
+
+  .evidence { margin-top: 22px; }
+  .evidence > summary { font-size: 13px; }
+  .evidence-body { display: grid; gap: 16px; }
+  .ev-sub { font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--mf-text-secondary); }
+  .timeline { display: grid; gap: 7px; }
+  .timeline li {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--mf-text-secondary);
+  }
+  .timeline time {
+    font-family: var(--mf-font-mono);
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--mf-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .audit-mini { display: grid; gap: 5px; }
+  .audit-mini li {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--mf-text-secondary);
+  }
+  .audit-mini time {
+    font-family: var(--mf-font-mono);
+    font-size: 11.5px;
+    color: var(--mf-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .audit-mini .det { color: var(--mf-text-muted); font-family: var(--mf-font-mono); font-size: 11.5px; }
+  .copy-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .actionbar {
+    flex: none;
+    padding: 12px 40px;
+    border-top: 1px solid var(--mf-line);
+    background: var(--mf-surface-default);
+  }
+  .ab-inner {
+    max-width: 760px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ab-note {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--mf-text-muted);
+    text-wrap: pretty;
+  }
+  .ab-note.warn { color: var(--mf-danger); }
+  .ab-note.info { color: var(--mf-info); }
+  .ab-actions { flex: none; display: flex; align-items: center; gap: 2px; }
+  #act-primary { order: 3; margin-left: 6px; }
+  .ab-actions .mf3-btn-quiet { font-size: 12px; }
+  .ab-actions .mf3-btn[disabled] { opacity: 0.45; }
+
+  /* Foundation sets `button { font: inherit }`; restore the intended compact control sizes. */
+  .mf3 .tb-btn { font-size: 12px; }
+  .mf3 .preview-btn { font-size: 11px; }
+  .mf3 .chip { font-size: 12px; }
+  .mf3 .chip .n { font-size: 11px; }
+  .mf3 .assoc-btn { font-size: 11px; }
+  .mf3 .mf3-btn-sm { font-size: 12px; }
+  .mf3 .menu-item { font-size: 13px; }
+
+  /* ---------- Detail placeholder ---------- */
+  .detail-placeholder {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    max-width: 420px;
+    padding: 48px 0;
+  }
+
+  /* ---------- Zero state ---------- */
+  .zero-wrap { max-width: 780px; margin: 0 auto; padding: 56px 24px 72px; }
+  .zero-line {
+    font-family: var(--mf-font-display);
+    font-size: 28px;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--mf-text-primary);
+    text-wrap: balance;
+  }
+  .zero-sub {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--mf-text-secondary);
+    max-width: 60ch;
+  }
+  .zero-actions { display: flex; align-items: center; gap: 8px; margin-top: 20px; }
+  .zero-recent { margin-top: 44px; }
+  .zero-recent .c-row { padding: 11px 8px; }
+  .zero-recent .c-title { font-size: 14px; color: var(--mf-text-primary); }
+  .zero-recent .c-meta { font-size: 12px; }
+  .zero-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 24px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--mf-text-muted);
+  }
+
+  /* ---------- Dialog extras ---------- */
+  .state-links { display: grid; gap: 2px; }
+  .state-links li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--mf-line);
+  }
+  .state-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .state-links a { font-size: 13px; }
+  .state-links .cur {
+    margin-left: 6px;
+    padding: 1px 5px;
+    border: 1px solid var(--mf-line);
+    border-radius: 2px;
+    font-size: 11px;
+    color: var(--mf-text-muted);
+  }
+  .state-links .q {
+    font-family: var(--mf-font-mono);
+    font-size: 11px;
+    color: var(--mf-text-muted);
+    white-space: nowrap;
+  }
+  .steps { display: grid; gap: 4px; }
+  .mf3 .steps { list-style: decimal; padding-left: 18px; }
+  .steps li { font-size: 13px; line-height: 1.6; color: var(--mf-text-secondary); }
+  .audit-table td { vertical-align: top; }
+  .audit-table .ev-name { display: block; font-size: 12.5px; color: var(--mf-text-primary); }
+  .audit-table .ev-raw { display: block; font-size: 11px; color: var(--mf-text-muted); }
+  .audit-table .num { font-family: var(--mf-font-mono); font-size: 11.5px; color: var(--mf-text-muted); white-space: nowrap; }
+  .audit-table td.obj { font-family: var(--mf-font-mono); font-size: 11px; color: var(--mf-text-muted); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1199px) {
+    .workspace { grid-template-columns: 344px minmax(0, 1fr); }
+    .detail-scroll { padding: 24px 28px 28px; }
+    .actionbar { padding: 12px 28px; }
+    .ab-inner { max-width: 100%; }
+  }
+
+  @media (max-width: 900px) {
+    .mf3 .mf3-toast { bottom: 154px; }
+    .queue { border-right: 0; padding: 16px 16px 26px; }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .detail { display: none; }
+    .workspace.detail-open .queue { display: none; }
+    .workspace.detail-open .detail { display: flex; }
+    .detail-scroll { padding: 14px 16px 24px; }
+    .detail-inner { max-width: 100%; }
+    .back-btn { display: inline-flex; }
+    .actionbar { padding: 10px 16px 12px; }
+    .ab-inner { flex-direction: column; align-items: stretch; gap: 8px; }
+    .ab-note { font-size: 11.5px; }
+    .ab-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .ab-actions .mf3-btn-quiet { justify-content: center; min-height: 32px; }
+    #act-primary { grid-column: 1 / -1; grid-row: 2; margin-left: 0; width: 100%; }
+    .kbd-hint { display: none; }
+  }
+
+  @media (max-width: 720px) {
+    .pause-btn, .audit-btn { display: none; }
+    .tb-more-btn { display: inline-flex; }
+    .preview-long { display: none; }
+    .preview-short { display: inline; }
+  }
+
+  @media (max-width: 640px) {
+    .topbar { padding: 0 12px; gap: 8px; }
+    .brand-name { font-size: 13px; }
+    .band { padding: 7px 12px; font-size: 12px; }
+    .band .lead { font-size: 11.5px; }
+    .banner { flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+    .b-actions { align-self: flex-start; }
+    .queue { padding: 14px 12px 24px; }
+    .queue-head { padding: 0 4px; }
+    .filters { padding: 12px 4px 8px; }
+    .qsection-head { padding-inline: 4px; }
+    .q-row { padding-inline: 4px; }
+    .c-row { padding-inline: 4px; }
+    .s-row { padding-inline: 4px; }
+    .obj-id { font-size: 27px; }
+    .obj-title { font-size: 19px; line-height: 1.5; }
+    .kv { grid-template-columns: 88px minmax(0, 1fr); gap: 7px 12px; }
+    .zero-wrap { padding: 34px 16px 56px; }
+    .zero-line { font-size: 24px; }
+    .zero-actions { flex-wrap: wrap; }
+    .zero-recent { margin-top: 34px; }
+    .state-links li { flex-direction: column; align-items: flex-start; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="mf3-topbar topbar">
+    <div class="mf3-brand">
+      <span class="mf3-brand-mark" aria-hidden="true">序</span>
+      <span class="brand-name mf3-brand-name">会话编排台</span>
+      <span class="mf3-brand-sub">Agent Session Orchestrator</span>
+    </div>
+    <span class="mf3-spacer"></span>
+    <div class="tb-actions">
+      <button class="mf3-tag preview-btn" id="preview-btn" type="button" title="关于预览数据与状态切换">
+        <span class="preview-long">预览数据</span><span class="preview-short">预览</span>
+      </button>
+      <button class="mf3-btn mf3-btn-quiet tb-btn" id="bridge-btn" type="button" title="查看桥接状态">
+        <span class="mf3-dot" id="bridge-dot"></span>
+        <span id="bridge-label">桥接 · 已连接</span>
+      </button>
+      <button class="mf3-btn mf3-btn-quiet tb-btn pause-btn" id="pause-btn" type="button">
+        <span class="mf3-dot warning" id="pause-dot" hidden></span>
+        <span id="pause-label">暂停调度</span>
+      </button>
+      <button class="mf3-btn mf3-btn-quiet tb-btn audit-btn" id="audit-btn" type="button">审计</button>
+      <button class="mf3-btn mf3-btn-quiet tb-btn tb-more-btn" id="more-btn" type="button" aria-expanded="false" aria-controls="more-menu">更多</button>
+    </div>
+    <div class="tb-menu" id="more-menu" hidden>
+      <button class="menu-item" id="menu-pause" type="button">暂停调度</button>
+      <button class="menu-item" id="menu-audit" type="button">审计记录</button>
+      <div class="menu-sep"></div>
+      <button class="menu-item" id="menu-preview" type="button">关于预览数据</button>
+    </div>
+  </header>
+
+  <div class="band" id="band" aria-live="polite"></div>
+  <div id="banner"></div>
+
+  <main class="workspace" id="workspace">
+    <section class="queue" id="queue" aria-label="待处理队列"></section>
+    <section class="detail" id="detail" aria-label="决策详情"></section>
+    <div id="zero" hidden></div>
+  </main>
+
+  <div class="mf3-sr" id="live" aria-live="polite"></div>
+</div>
+
+<script src="/v3/aso-fixtures.js"></script>
+<script src="/v3/app.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const root = document.documentElement;
+  const esc = window.V3.esc;
+  const paramsState = window.V3.state;
+  window.V3.applyTheme(root);
+
+  const data = window.ASO.scenario(paramsState);
+
+  // Chinese surface copy: enums stay in the evidence layer (payload), never in prose or rows.
+  function userText(value) {
+    return String(value == null ? "" : value).replace(/\s*UNKNOWN\s*/g, "未知");
+  }
+
+  const decisions = data.decisions || [];
+  decisions.forEach((d) => {
+    d.title = userText(d.title);
+    d.why = userText(d.why);
+    d.consequence = userText(d.consequence);
+    d.stateLabel = userText(d.stateLabel);
+    d.primary = userText(d.primary);
+    d.evidence = (d.evidence || []).map(userText);
+    d.timeline = (d.timeline || []).map((t) => ({ time: t.time, text: userText(t.text) }));
+  });
+  if (data.banner) {
+    data.banner.title = userText(data.banner.title);
+    data.banner.body = userText(data.banner.body);
+  }
+  if (data.lead) data.lead = userText(data.lead);
+  if (data.zeroLine) data.zeroLine = userText(data.zeroLine);
+
+  const bridgeDown = data.state === "blocked" || data.state === "error";
+
+  const FILTERS = [
+    { id: "all", label: "全部" },
+    { id: "decide", label: "待决定" },
+    { id: "assoc", label: "待关联" },
+    { id: "issues", label: "失败/未知" }
+  ];
+
+  const INFO_LABEL = {
+    "H-1042": "查看完整结论",
+    "H-1041": "查看匹配证据",
+    "H-1044": "查看匹配证据",
+    "H-1045": "并排查看两份结论",
+    "H-1039": "查看失败日志",
+    "H-1043": "查看日志",
+    "H-1036": "查看适配器日志",
+    "H-1040": "查看进度记录"
+  };
+
+  const AUDIT_LABEL = {
+    "bilibili.attempt.failed": "B 站发布尝试失败",
+    "association.proposed": "提出会话关联建议",
+    "handoff.response.captured": "捕获远端回传内容",
+    "handoff.response.received": "收到远端结论",
+    "delivery.unknown": "交付状态置为未知",
+    "handoff.sent": "发送任务包"
+  };
+
+  const STATUS_LABEL = {
+    waiting: "等待回传",
+    active: "进行中",
+    paused: "已暂停",
+    idle: "空闲"
+  };
+
+  const BASE_COMPLETED = [
+    { title: "播客封面方向审查", at: "今天 14:20", note: "已回传" },
+    { title: "登录页文案校对", at: "今天 13:05", note: "已确认" },
+    { title: "发布脚本 dry-run 结论", at: "今天 11:47", note: "已归档" }
+  ];
+
+  const resolved = new Set();
+  const deferred = new Set();
+  const reconcileRequested = new Set();
+  const extraCompleted = [];
+
+  let paused = !!data.summary.paused;
+  let filter = "all";
+  let selectedId = null;
+  let moreOpen = false;
+
+  const workspace = document.getElementById("workspace");
+  const queueEl = document.getElementById("queue");
+  const detailEl = document.getElementById("detail");
+  const zeroEl = document.getElementById("zero");
+  const bandEl = document.getElementById("band");
+  const bannerEl = document.getElementById("banner");
+  const liveEl = document.getElementById("live");
+
+  /* ---------- data helpers ---------- */
+
+  function pendingDecisions() {
+    return decisions.filter((d) => !resolved.has(d.id));
+  }
+
+  function categoryOf(d) {
+    if (d.state === "needs_association") return "assoc";
+    if (d.state === "failed" || d.state === "unknown") return "issues";
+    return "decide";
+  }
+
+  function visibleDecisions() {
+    const list = pendingDecisions().filter((d) => filter === "all" || categoryOf(d) === filter);
+    return list.slice().sort((a, b) => {
+      const da = deferred.has(a.id) ? 1 : 0;
+      const db = deferred.has(b.id) ? 1 : 0;
+      return da - db;
+    });
+  }
+
+  function countFor(f) {
+    const list = pendingDecisions();
+    return f === "all" ? list.length : list.filter((d) => categoryOf(d) === f).length;
+  }
+
+  function parseAge(value) {
+    const hours = /(\d+)\s*小时/.exec(value || "");
+    const mins = /(\d+)\s*分/.exec(value || "");
+    return (hours ? Number(hours[1]) * 60 : 0) + (mins ? Number(mins[1]) : 0);
+  }
+
+  function longestWait() {
+    const list = pendingDecisions();
+    if (!list.length) return "—";
+    let best = list[0];
+    list.forEach((d) => {
+      if (parseAge(d.age) > parseAge(best.age)) best = d;
+    });
+    return best.age;
+  }
+
+  function pendingAssocCount() {
+    const proposed = (data.matches || []).filter((m) => m.state === "proposed").length;
+    const coverage = { "H-1041": 1, "H-1044": 2 };
+    const cleared = decisions
+      .filter((d) => d.state === "needs_association" && resolved.has(d.id))
+      .reduce((sum, d) => sum + (coverage[d.id] || 1), 0);
+    return Math.max(0, proposed - cleared);
+  }
+
+  function shortSource(d) {
+    const source = (d.source.label || "").split(/\s*·\s*/)[0];
+    const remote = d.remote.provider || "";
+    if (!remote || remote === "—" || remote === source) return source;
+    return source + " → " + remote;
+  }
+
+  function bridgeText() {
+    return data.state === "blocked" ? "桥接已断开" : data.state === "error" ? "桥接连接失败" : null;
+  }
+
+  function actionNeedsBridge(d) {
+    const first = d.actions && d.actions[0];
+    return !!first && (first.id === "reconcile" || first.id === "open-remote");
+  }
+
+  function primaryDisabled(d) {
+    return bridgeDown && actionNeedsBridge(d);
+  }
+
+  function currentItem() {
+    return decisions.find((d) => d.id === selectedId && !resolved.has(d.id)) || null;
+  }
+
+  /* ---------- chrome ---------- */
+
+  function renderChrome() {
+    const dot = document.getElementById("bridge-dot");
+    dot.className = "mf3-dot " + (data.summary.bridgeTone || "unknown");
+    document.getElementById("bridge-label").textContent = "桥接 · " + data.summary.bridge;
+    document.getElementById("pause-dot").hidden = !paused;
+    document.getElementById("pause-label").textContent = paused ? "恢复调度" : "暂停调度";
+    document.getElementById("menu-pause").textContent = paused ? "恢复调度" : "暂停调度";
+  }
+
+  function renderBand() {
+    const list = pendingDecisions();
+    if (!list.length) {
+      bandEl.innerHTML =
+        '<span class="part"><strong>0</strong> 项待你判断</span>' +
+        '<span class="part">' + (paused ? '<span class="alert">调度已暂停</span>' : "调度正常") + "</span>";
+      return;
+    }
+
+    const high = list.filter((d) => d.risk === "高").length;
+    const unknown = list.filter((d) => d.state === "unknown" && d.stateLabel.indexOf("未知") !== -1).length;
+    const assoc = pendingAssocCount();
+    const parts = [];
+    parts.push('<span class="part"><strong>' + list.length + "</strong> 项待你判断</span>");
+    if (high) parts.push('<span class="part"><strong>' + high + "</strong> 项高风险</span>");
+    if (assoc) parts.push('<span class="part"><strong>' + assoc + "</strong> 段会话待确认关联</span>");
+    if (unknown) parts.push('<span class="part"><strong>' + unknown + "</strong> 项状态未知</span>");
+    if (paused) parts.push('<span class="part alert">调度已暂停</span>');
+    if (data.state === "blocked") parts.push('<span class="part danger">桥接断开，远端核对暂停</span>');
+    if (data.state === "error") parts.push('<span class="part">数据为 ' + esc(data.stale || "—") + " 快照</span>");
+
+    let html = parts.join("");
+    if (data.lead && !resolved.size) html += '<span class="lead">' + esc(data.lead) + "</span>";
+    bandEl.innerHTML = html;
+  }
+
+  function renderBanner() {
+    if (!data.banner) {
+      bannerEl.innerHTML = "";
+      return;
+    }
+    const error = data.state === "error";
+    const extra = error
+      ? "远端相关动作已禁用并标注原因；本地确认仍可用。"
+      : "受影响动作已禁用并标注原因；本地操作与推迟仍可用。";
+    bannerEl.innerHTML =
+      '<div class="banner" role="alert">' +
+        '<div class="b-main">' +
+          '<p class="b-title">' + esc(data.banner.title) +
+            (error
+              ? '<span class="mf3-tag warning">快照 ' + esc(data.stale || "—") + "</span>"
+              : '<span class="mf3-tag danger">已断开约 18 分钟</span>') +
+          "</p>" +
+          '<p class="b-body">' + esc(data.banner.body + " " + extra) + "</p>" +
+        "</div>" +
+        '<div class="b-actions">' +
+          '<button class="mf3-btn mf3-btn-secondary mf3-btn-sm" type="button" data-banner-act="retry">' +
+            (error ? "重试读取" : "重试连接") +
+          "</button>" +
+          '<button class="mf3-btn mf3-btn-quiet mf3-btn-sm" type="button" data-banner-act="bridge">桥接详情</button>' +
+        "</div>" +
+      "</div>";
+  }
+
+  /* ---------- queue ---------- */
+
+  function rowHtml(d) {
+    const selected = d.id === selectedId;
+    const riskClass = d.risk === "高" ? "risk-high" : d.risk === "中" ? "risk-mid" : "";
+    const late = deferred.has(d.id) ? " · 已标记稍后" : "";
+    return (
+      '<button class="mf3-row q-row' + (selected ? " is-selected" : "") + (deferred.has(d.id) ? " is-deferred" : "") +
+        '" type="button" data-select="' + esc(d.id) + '" aria-current="' + (selected ? "true" : "false") + '">' +
+        '<span class="mf3-dot ' + esc(d.tone) + '"></span>' +
+        '<span class="mf3-row-main">' +
+          '<span class="mf3-row-title">' + esc(d.title) + "</span>" +
+          '<span class="mf3-row-sub">' + esc(d.stateLabel) + " · " +
+            '<span class="' + riskClass + '">' + esc(d.risk) + "风险</span> · " +
+            esc(shortSource(d)) + esc(late) +
+          "</span>" +
+        "</span>" +
+        '<span class="mf3-row-aside">' + esc(d.age) + "</span>" +
+      "</button>"
+    );
+  }
+
+  function assocHtml(sessionId) {
+    const match = (data.matches || []).find((m) => m.local === sessionId);
+    if (!match) return '<span class="assoc">未关联</span>';
+    if (match.state === "confirmed") return '<span class="assoc ok">已关联</span>';
+    if (match.state === "proposed") {
+      const confidence = match.confidence != null ? match.confidence.toFixed(2) : "—";
+      const target = decisions.find(
+        (d) => d.state === "needs_association" && (d.source.id === sessionId || d.id === "H-1044")
+      );
+      if (target) {
+        return (
+          '<button class="assoc pending assoc-btn" type="button" data-goto="' + esc(target.id) +
+          '" title="选中待确认的关联事项">待确认 ' + confidence + "</button>"
+        );
+      }
+      return '<span class="assoc pending">待确认 ' + confidence + "</span>";
+    }
+    if (match.state === "ambiguous") {
+      return '<span class="assoc ambig">歧义 ' + (match.confidence != null ? match.confidence.toFixed(2) : "—") + "</span>";
+    }
+    return '<span class="assoc">未关联</span>';
+  }
+
+  function sessionsHtml() {
+    if (!data.sessions || !data.sessions.length) return "";
+    const rows = data.sessions.map((s) => {
+      const status = STATUS_LABEL[s.status] || "活跃";
+      return (
+        '<div class="s-row">' +
+          '<div class="s-main">' +
+            '<p class="s-name" title="' + esc(s.title) + '">' + esc(s.title) + "</p>" +
+            '<p class="s-sub">' + esc(status) + " · " + esc(s.provider) + " · 最后活动 " + esc(s.last) + "</p>" +
+          "</div>" +
+          assocHtml(s.id) +
+        "</div>"
+      );
+    }).join("");
+    return (
+      '<section class="qsection" aria-labelledby="sess-head">' +
+        '<div class="qsection-head">' +
+          '<h2 class="qsection-title" id="sess-head">本地会话</h2>' +
+          '<span class="qsection-meta">' + data.sessions.length + " 个 · " + pendingAssocCount() + " 项关联待确认</span>" +
+        "</div>" +
+        rows +
+      "</section>"
+    );
+  }
+
+  function completedRows() {
+    const all = extraCompleted.concat(BASE_COMPLETED);
+    return all.slice(0, 3).map((c) => (
+      '<div class="c-row">' +
+        '<span class="mf3-dot success"></span>' +
+        '<span class="c-title" title="' + esc(c.title) + '">' + esc(c.title) + "</span>" +
+        '<span class="c-meta">' + esc(c.at) + " · " + esc(c.note) + "</span>" +
+      "</div>"
+    )).join("");
+  }
+
+  function completedTotal() {
+    return (data.summary.recent || 0) + extraCompleted.length;
+  }
+
+  function recentHtml() {
+    const rows = completedRows();
+    if (!rows) return "";
+    return (
+      '<section class="qsection" aria-labelledby="recent-head">' +
+        '<div class="qsection-head">' +
+          '<h2 class="qsection-title" id="recent-head">最近完成</h2>' +
+          '<span class="qsection-meta">共 ' + completedTotal() + " 项 · 显示最近 " + Math.min(3, completedTotal()) + " 项</span>" +
+        "</div>" +
+        rows +
+      "</section>"
+    );
+  }
+
+  function renderQueue() {
+    if (!pendingDecisions().length) {
+      queueEl.innerHTML = "";
+      return;
+    }
+    const list = visibleDecisions();
+    const filters = FILTERS
+      .filter((f) => f.id === "all" || f.id === filter || countFor(f.id) > 0)
+      .map((f) => (
+        '<button class="chip" type="button" data-filter="' + f.id + '" aria-pressed="' + (filter === f.id) + '">' +
+          f.label + ' <span class="n">' + countFor(f.id) + "</span>" +
+        "</button>"
+      )).join("");
+
+    queueEl.innerHTML =
+      '<div class="queue-head">' +
+        '<h1 class="queue-title">待你判断</h1>' +
+        '<p class="queue-count">' + pendingDecisions().length + " 项待处理 · 最长等待 " + esc(longestWait()) + "</p>" +
+      "</div>" +
+      '<div class="filters" role="group" aria-label="按类型筛选">' + filters + "</div>" +
+      '<div class="q-list" aria-label="待处理事项">' +
+        (list.length
+          ? list.map(rowHtml).join("")
+          : '<p class="queue-empty">这个筛选下没有事项。<button class="mf3-btn mf3-btn-quiet mf3-btn-sm" type="button" data-filter="all">查看全部</button></p>') +
+      "</div>" +
+      sessionsHtml() +
+      recentHtml() +
+      '<p class="kbd-hint">↑ ↓ 切换 · A 批准 · Esc 关闭弹窗</p>';
+  }
+
+  /* ---------- detail ---------- */
+
+  function auditEntriesFor(d) {
+    return (data.audit || []).filter((a) => {
+      const text = String(a.detail || "");
+      if (text.includes(d.id)) return true;
+      if (d.source.id && text.includes(d.source.id)) return true;
+      if (d.remote.id && d.remote.id !== "—" && text.includes(d.remote.id)) return true;
+      return false;
+    });
+  }
+
+  function noteFor(d, disabled) {
+    if (disabled) {
+      return (data.state === "blocked" ? "桥接已断开" : "桥接连接失败") +
+        "：" + d.primary + "需要 Chrome Bridge。恢复后可继续；已有证据不受影响。";
+    }
+    if (reconcileRequested.has(d.id)) {
+      return "已在本页记录核对请求；远端状态仍为未知，预览不会发出网络请求。";
+    }
+    if (deferred.has(d.id)) {
+      return "已标记稍后处理；刷新后恢复原顺序（预览不保存）。";
+    }
+    if (d.id === "H-1039") {
+      return "扫码使用独立浏览器，不依赖 Chrome Bridge；预览不会真正打开窗口。";
+    }
+    if (d.state === "unknown") {
+      return "未知状态不会自动视为成功；核对只读取远端，不改变已有记录。";
+    }
+    return "确认只写入本页记录，不会触发远端执行。";
+  }
+
+  function detailHtml(d) {
+    const disabled = primaryDisabled(d);
+    const note = noteFor(d, disabled);
+    const noteClass = disabled ? "warn" : reconcileRequested.has(d.id) ? "info" : "";
+    const confidence = d.confidence != null
+      ? d.confidence.toFixed(2) + " · 自动建议阈值 0.85"
+      : d.state === "needs_association" ? "待人工判断" : "不适用";
+    const timelineStart = d.timeline && d.timeline[0] ? d.timeline[0].time : null;
+    const infoLabel = INFO_LABEL[d.id] || "查看证据";
+    const deferLabel = deferred.has(d.id) ? "取消稍后" : "暂不处理";
+    const related = auditEntriesFor(d);
+
+    const evidence = (d.evidence || []).map((line) => "<li>" + esc(line) + "</li>").join("");
+    const timeline = (d.timeline || []).map((t) => (
+      "<li><time>" + esc(t.time) + "</time><span>" + esc(t.text) + "</span></li>"
+    )).join("");
+    const relatedHtml = related.length
+      ? '<div><p class="ev-sub">相关审计</p><ul class="audit-mini">' + related.map((a) => (
+          "<li><time>" + esc(a.time) + "</time><span>" +
+            esc(AUDIT_LABEL[a.event] || "审计事件") +
+            ' <span class="det">' + esc(a.detail) + "</span></span></li>"
+        )).join("") + "</ul></div>"
+      : "";
+
+    const remoteCopy = d.remote.id && d.remote.id !== "—"
+      ? '<button class="mf3-btn mf3-btn-secondary mf3-btn-sm" type="button" data-copy="' + esc(d.remote.id) + '">复制远端 ID</button>'
+      : "";
+
+    return (
+      '<div class="detail-scroll">' +
+        '<div class="detail-inner">' +
+          '<button class="back-btn mf3-btn mf3-btn-quiet mf3-btn-sm" type="button" data-act="back">← 返回队列</button>' +
+          '<div class="obj-head">' +
+            '<div class="obj-top">' +
+              '<span class="obj-id">' + esc(d.id) + "</span>" +
+              '<span class="mf3-tag ' + esc(d.tone) + '"><span class="mf3-dot ' + esc(d.tone) + '"></span>' + esc(d.stateLabel) + "</span>" +
+              (d.risk === "高" ? '<span class="mf3-tag danger">高风险</span>' : "") +
+            "</div>" +
+            '<h2 class="obj-title">' + esc(d.title) + "</h2>" +
+            '<p class="obj-meta">来源 ' + esc(d.source.label) + ' <span class="sep">→</span> ' + esc(d.remote.label) +
+              '<span class="sep">·</span>已等待 <span class="mf3-nowrap">' + esc(d.age) + "</span>" +
+              '<span class="sep">·</span>责任人 ' + esc(d.owner) +
+            "</p>" +
+          "</div>" +
+
+          '<section class="d-section">' +
+            "<h3>为什么需要你</h3>" +
+            "<p>" + esc(d.why) + "</p>" +
+            '<ul class="ev-list">' + evidence + "</ul>" +
+          "</section>" +
+
+          '<section class="d-section">' +
+            "<h3>确认后会发生什么</h3>" +
+            "<p>" + esc(d.consequence) + "</p>" +
+            '<p class="fact-line"><span class="mf3-dot info"></span>所有操作只在本地记录，不会发起网络请求。</p>' +
+          "</section>" +
+
+          '<section class="d-section">' +
+            "<h3>关键信息</h3>" +
+            '<dl class="kv">' +
+              "<dt>来源会话</dt><dd>" + esc(d.source.label) + " · " + esc(d.source.detail) +
+                '<span class="id">' + esc(d.source.id) + "</span></dd>" +
+              "<dt>远端对话</dt><dd>" + esc(d.remote.label) + " · " + esc(d.remote.detail) +
+                (d.remote.id && d.remote.id !== "—" ? '<span class="id">' + esc(d.remote.id) + "</span>" : "") + "</dd>" +
+              "<dt>关联置信度</dt><dd>" + esc(confidence) + "</dd>" +
+              "<dt>风险</dt><dd>" + esc(d.risk) + "风险</dd>" +
+              "<dt>已等待</dt><dd>" + esc(d.age) + (timelineStart ? " · 自 " + esc(timelineStart) : "") + "</dd>" +
+              "<dt>责任人</dt><dd>" + esc(d.owner) + "</dd>" +
+            "</dl>" +
+          "</section>" +
+
+          '<details class="mf3-details evidence">' +
+            "<summary>证据与原始记录</summary>" +
+            '<div class="mf3-details-body evidence-body">' +
+              '<p class="mf3-meta">记录日期 2026-11-29 · 合成预览数据，不含真实会话内容。</p>' +
+              '<div><p class="ev-sub">前因与状态时间线</p><ol class="timeline">' + timeline + "</ol></div>" +
+              '<div><p class="ev-sub">原始记录</p><pre class="mf3-pre">' + esc(d.payload || "") + "</pre></div>" +
+              relatedHtml +
+              '<div class="copy-row">' +
+                '<button class="mf3-btn mf3-btn-secondary mf3-btn-sm" type="button" data-copy="' + esc(d.id) + '">复制 ' + esc(d.id) + "</button>" +
+                '<button class="mf3-btn mf3-btn-secondary mf3-btn-sm" type="button" data-copy="' + esc(d.source.id) + '">复制会话 ID</button>' +
+                remoteCopy +
+              "</div>" +
+            "</div>" +
+          "</details>" +
+        "</div>" +
+      "</div>" +
+      '<div class="actionbar">' +
+        '<div class="ab-inner">' +
+          '<p class="ab-note ' + noteClass + '">' + esc(note) + "</p>" +
+          '<div class="ab-actions">' +
+            '<button class="mf3-btn mf3-btn-quiet" type="button" data-act="info">' + esc(infoLabel) + "</button>" +
+            '<button class="mf3-btn mf3-btn-quiet" type="button" data-act="defer">' + esc(deferLabel) + "</button>" +
+            '<button class="mf3-btn mf3-btn-primary mf3-btn-lg" id="act-primary" type="button" data-act="primary"' +
+              (disabled ? ' disabled aria-disabled="true"' : "") + ">" + esc(d.primary) + "</button>" +
+          "</div>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function renderDetail(opts) {
+    if (!pendingDecisions().length) {
+      detailEl.innerHTML = "";
+      return;
+    }
+    const d = currentItem();
+    if (!d) {
+      detailEl.innerHTML =
+        '<div class="detail-scroll"><div class="detail-inner"><div class="detail-placeholder">' +
+          '<p class="mf3-body">这个筛选下没有待处理事项。切换筛选，或查看全部事项。</p>' +
+          '<button class="mf3-btn mf3-btn-secondary" type="button" data-reset-filter>查看全部事项</button>' +
+        "</div></div></div>";
+      return;
+    }
+    detailEl.innerHTML = detailHtml(d);
+    if (!opts || !opts.keepScroll) {
+      const scroller = detailEl.querySelector(".detail-scroll");
+      if (scroller) scroller.scrollTop = 0;
+    }
+  }
+
+  function selectItem(id, opts) {
+    const target = decisions.find((d) => d.id === id && !resolved.has(d.id));
+    if (!target) return;
+    selectedId = id;
+    document.querySelectorAll("[data-select]").forEach((btn) => {
+      const on = btn.getAttribute("data-select") === id;
+      btn.classList.toggle("is-selected", on);
+      btn.setAttribute("aria-current", on ? "true" : "false");
+    });
+    renderDetail();
+    if (opts && opts.openDetail && window.matchMedia("(max-width: 900px)").matches) {
+      workspace.classList.add("detail-open");
+    }
+    const row = document.querySelector('[data-select="' + window.CSS.escape(id) + '"]');
+    if (row) row.scrollIntoView({ block: "nearest" });
+    announce("已选中 " + id + " " + target.title);
+  }
+
+  function announce(message) {
+    liveEl.textContent = message;
+  }
+
+  /* ---------- zero ---------- */
+
+  function renderZero(kind) {
+    const cleared = kind === "cleared";
+    const schedule = paused ? "调度已暂停" : "调度正常";
+    let headline = "今天没有需要你处理的事。";
+    let sub = "最近一次回传在 2 小时前 · 进行中 0 项 · " + schedule;
+
+    if (cleared) {
+      headline = "队列已清空。";
+      sub = "本轮处理 " + extraCompleted.length + " 项 · 均只写入本地预览 · 刷新后恢复";
+    } else if (data.zeroLine) {
+      const sentences = data.zeroLine.split("。").map((s) => s.trim()).filter(Boolean);
+      if (sentences[0]) headline = sentences[0] + "。";
+      if (sentences[1]) sub = sentences[1] + " · 进行中 0 项 · " + schedule;
+    }
+
+    zeroEl.innerHTML =
+      '<div class="zero-wrap">' +
+        '<h1 class="zero-line">' + esc(headline) + "</h1>" +
+        '<p class="zero-sub">' + esc(sub) + "</p>" +
+        '<div class="zero-actions">' +
+          '<button class="mf3-btn mf3-btn-primary mf3-btn-lg" type="button" data-zero="handoff">新建交接</button>' +
+          '<button class="mf3-btn mf3-btn-quiet" type="button" data-zero="audit">查看审计</button>' +
+        "</div>" +
+        '<section class="zero-recent" aria-labelledby="zero-recent-head">' +
+          '<div class="qsection-head">' +
+            '<h2 class="qsection-title" id="zero-recent-head">最近完成</h2>' +
+            '<span class="qsection-meta">共 ' + completedTotal() + " 项 · 显示最近 " + Math.min(3, completedTotal()) + " 项</span>" +
+          "</div>" +
+          completedRows() +
+        "</section>" +
+        '<p class="zero-foot"><span class="mf3-dot ' + (paused ? "warning" : "success") + '"></span>' + schedule + ' · 桥接' + esc(data.summary.bridge) +
+          ' · 所有数字来自合成预览数据</p>' +
+      "</div>";
+  }
+
+  function showZero() {
+    workspace.classList.add("is-zero");
+    workspace.classList.remove("detail-open");
+    queueEl.hidden = true;
+    detailEl.hidden = true;
+    zeroEl.hidden = false;
+    renderZero(resolved.size ? "cleared" : "scenario");
+  }
+
+  function hideZero() {
+    workspace.classList.remove("is-zero");
+    queueEl.hidden = false;
+    detailEl.hidden = false;
+    zeroEl.hidden = true;
+  }
+
+  /* ---------- render ---------- */
+
+  function renderAll() {
+    renderChrome();
+    renderBand();
+    renderBanner();
+    if (!pendingDecisions().length) {
+      showZero();
+      return;
+    }
+    hideZero();
+    renderQueue();
+    renderDetail();
+  }
+
+  /* ---------- actions ---------- */
+
+  function resolveItem(d) {
+    if (resolved.has(d.id)) return;
+    const row = document.querySelector('[data-select="' + window.CSS.escape(d.id) + '"]');
+    if (row) row.classList.add("is-leaving");
+    resolved.add(d.id);
+    extraCompleted.unshift({ title: d.title, at: "刚刚", note: "已处理" });
+    window.V3.toast(root, "已处理 " + d.id + " · 未发起远端请求");
+    window.setTimeout(() => {
+      const remaining = pendingDecisions();
+      if (!remaining.length) {
+        selectedId = null;
+        renderAll();
+        announce("队列已清空");
+        return;
+      }
+      const visible = visibleDecisions();
+      if (!visible.length) {
+        selectedId = null;
+        renderAll();
+        announce("当前筛选下没有待处理事项");
+        return;
+      }
+      if (!visible.some((x) => x.id === selectedId)) {
+        selectedId = visible[0].id;
+      }
+      renderAll();
+    }, 170);
+  }
+
+  function confirmResolve(d) {
+    window.V3.dialog(root, {
+      title: d.primary,
+      meta: d.id + " · " + d.title,
+      body:
+        '<p class="mf3-body">' + esc(d.consequence) + "</p>" +
+        '<dl class="mf3-kv">' +
+          "<dt>动作</dt><dd>" + esc(d.primary) + "</dd>" +
+          "<dt>发生什么</dt><dd>事项移入「最近完成」，队列计数减 1。</dd>" +
+          "<dt>远端影响</dt><dd>无。预览环境不会发起网络请求。</dd>" +
+          "<dt>记录</dt><dd>只写入当前页面；刷新后重置。</dd>" +
+        "</dl>" +
+        '<p class="mf3-meta">此操作不会清除已有证据与审计记录。</p>',
+      confirmLabel: d.primary,
+      onConfirm: function () { resolveItem(d); }
+    });
+  }
+
+  function startReconcile(d) {
+    window.V3.dialog(root, {
+      title: "核对远端",
+      meta: d.id + " · " + d.title,
+      body:
+        '<p class="mf3-body">' + esc(d.consequence) + "</p>" +
+        '<p class="mf3-body">预览环境不会访问远端。确认只在本页记录一次核对意图；状态在核对完成前保持「未知」。</p>' +
+        '<p class="mf3-meta">桥接已连接时，真实环境会读取远端状态并回写证据；UNKNOWN 不会自动变为成功。</p>',
+      confirmLabel: "记录核对请求",
+      onConfirm: function () {
+        reconcileRequested.add(d.id);
+        renderDetail({ keepScroll: true });
+        window.V3.toast(root, "已记录核对请求 · 状态仍为未知（预览）");
+      }
+    });
+  }
+
+  function openProgress(d) {
+    const dlg = window.V3.dialog(root, {
+      title: "远端仍在运行",
+      meta: d.id + " · " + d.title,
+      body:
+        '<p class="mf3-body">' + esc(d.consequence) + "</p>" +
+        '<dl class="mf3-kv">' +
+          "<dt>状态</dt><dd>运行中 · 尚未产生可回读的结论</dd>" +
+          "<dt>已运行</dt><dd>" + esc(d.age) + "</dd>" +
+          "<dt>最近心跳</dt><dd>16:28</dd>" +
+          "<dt>预计剩余</dt><dd>约 12 分钟</dd>" +
+        "</dl>" +
+        '<p class="mf3-meta">预览不会轮询远端；关闭后该事项保持「等待中」。</p>',
+      confirmLabel: "知道了"
+    });
+    const cancel = dlg.querySelector("[data-dialog-cancel]");
+    if (cancel) cancel.remove();
+  }
+
+  function primaryFlow() {
+    const d = currentItem();
+    if (!d) return;
+    if (primaryDisabled(d)) return;
+    if (d.id === "H-1040") {
+      openProgress(d);
+      return;
+    }
+    if (d.id === "H-1036") {
+      startReconcile(d);
+      return;
+    }
+    confirmResolve(d);
+  }
+
+  function toggleDefer() {
+    const d = currentItem();
+    if (!d) return;
+    if (deferred.has(d.id)) {
+      deferred.delete(d.id);
+      window.V3.toast(root, "已取消稍后标记");
+    } else {
+      deferred.add(d.id);
+      window.V3.toast(root, "已标记稍后处理 · 仅本页有效");
+    }
+    renderQueue();
+    renderDetail({ keepScroll: true });
+    const row = document.querySelector('[data-select="' + window.CSS.escape(d.id) + '"]');
+    if (row) row.scrollIntoView({ block: "nearest" });
+  }
+
+  function applyFilter(next) {
+    filter = next;
+    const visible = visibleDecisions();
+    if (!visible.some((d) => d.id === selectedId)) {
+      selectedId = visible.length ? visible[0].id : null;
+    }
+    renderQueue();
+    renderDetail();
+  }
+
+  /* ---------- dialogs ---------- */
+
+  function openAudit() {
+    const rows = (data.audit || []).map((a) => (
+      "<tr>" +
+        '<td class="num">' + esc(a.time) + "</td>" +
+        '<td><span class="ev-name">' + esc(AUDIT_LABEL[a.event] || "审计事件") + "</span>" +
+          '<span class="ev-raw mf3-mono">' + esc(a.event) + "</span></td>" +
+        '<td class="obj">' + esc(a.detail) + "</td>" +
+      "</tr>"
+    )).join("");
+    const dlg = window.V3.dialog(root, {
+      title: "审计记录",
+      meta: "最近 30 分钟 · 合成预览数据，不含远端响应体",
+      body:
+        '<table class="mf3-table audit-table">' +
+          "<thead><tr><th>时间</th><th>事件</th><th>对象</th></tr></thead>" +
+          "<tbody>" + rows + "</tbody>" +
+        "</table>",
+      confirmLabel: "关闭"
+    });
+    const cancel = dlg.querySelector("[data-dialog-cancel]");
+    if (cancel) cancel.remove();
+  }
+
+  function openBridge() {
+    const down = bridgeDown;
+    const lastSync = data.state === "blocked"
+      ? "16:12（断开前）"
+      : data.state === "error"
+        ? (data.stale || "16:04") + "（快照）"
+        : data.state === "busy" ? "16:28" : "16:21";
+    const body =
+      '<dl class="mf3-kv">' +
+        "<dt>状态</dt><dd>" + esc(data.summary.bridge) + "</dd>" +
+        "<dt>最近同步</dt><dd>" + esc(lastSync) + "</dd>" +
+        "<dt>同步范围</dt><dd>仅你授权的远端标签页；不读取其他浏览器数据。</dd>" +
+        "<dt>影响范围</dt><dd>" + (down ? "远端核对暂停；本地操作与推迟不受影响。" : "无；本地与远端记录均可读。") + "</dd>" +
+      "</dl>" +
+      (down
+        ? '<div><p class="ev-sub">恢复步骤</p><ol class="steps">' +
+            "<li>确认 Chrome 中 Bridge 扩展已启用。</li>" +
+            "<li>打开需要核对的远端会话标签页。</li>" +
+            "<li>回到本页，点击「重试连接」。</li>" +
+          "</ol></div>"
+        : '<p class="mf3-body">远端标签页同步正常；已有绑定与本地会话不受影响。</p>') +
+      '<p class="mf3-meta">状态来自预览数据；重试不会发起真实网络请求。</p>';
+    const dlg = window.V3.dialog(root, {
+      title: down ? "Chrome Bridge 未连接" : "Chrome Bridge 已连接",
+      meta: "本地扩展 · 预览环境",
+      body: body,
+      confirmLabel: down ? "重试连接" : "知道了",
+      onConfirm: down ? function () {
+        window.V3.toast(root, "预览环境：不会发起真实连接");
+      } : null
+    });
+    if (!down) {
+      const cancel = dlg.querySelector("[data-dialog-cancel]");
+      if (cancel) cancel.remove();
+    }
+  }
+
+  function openPreview() {
+    const states = [
+      ["normal", "正常 · 4 项待判断"],
+      ["zero", "零待办 · 折叠为一行"],
+      ["busy", "繁忙 · 8 项，含冲突与暂停"],
+      ["blocked", "阻塞 · 桥接断开"],
+      ["error", "错误 · 保留 16:04 快照"]
+    ];
+    const list = states.map((s) => (
+      '<li><span class="state-name"><a href="?state=' + s[0] + '">' + s[1] + "</a>" +
+        (data.state === s[0] ? '<span class="cur">当前</span>' : "") + "</span>" +
+        '<span class="q">?state=' + s[0] + "</span></li>"
+    )).join("");
+    const dlg = window.V3.dialog(root, {
+      title: "关于预览数据",
+      meta: "受控生成实验 · 不连接本地服务或远端对话",
+      body:
+        '<p class="mf3-body">本页使用 <span class="mf3-mono">aso-fixtures.js</span> 的合成数据，覆盖待决策、关联、失败、未知与零待办。所有数字、会话与结论都不是真实工作数据。</p>' +
+        '<div><p class="ev-sub">切换场景</p><ul class="state-links">' + list + "</ul></div>" +
+        '<p class="mf3-meta">确认、推迟与核对只改变当前页面，刷新即重置；不会写入文件，也不会联网。</p>',
+      confirmLabel: "关闭"
+    });
+    const cancel = dlg.querySelector("[data-dialog-cancel]");
+    if (cancel) cancel.remove();
+  }
+
+  function openHandoff() {
+    const dlg = window.V3.dialog(root, {
+      title: "新建交接",
+      meta: "预览环境 · 零待办",
+      body:
+        '<p class="mf3-body">真实环境中，这里会打开交接编辑器：选择一个本地会话与一段远端对话，写下任务包，然后进入「等待你授权」。</p>' +
+        '<p class="mf3-body">当前是合成预览，没有可写入的交接存储，所以不会创建事项。可以从右上角「预览数据」切换到有数据的场景继续。</p>',
+      confirmLabel: "知道了"
+    });
+    const cancel = dlg.querySelector("[data-dialog-cancel]");
+    if (cancel) cancel.remove();
+  }
+
+  /* ---------- menu ---------- */
+
+  function setMenu(open) {
+    moreOpen = open;
+    document.getElementById("more-menu").hidden = !open;
+    document.getElementById("more-btn").setAttribute("aria-expanded", String(open));
+  }
+
+  /* ---------- events ---------- */
+
+  document.getElementById("bridge-btn").addEventListener("click", openBridge);
+  document.getElementById("pause-btn").addEventListener("click", togglePause);
+  document.getElementById("audit-btn").addEventListener("click", openAudit);
+  document.getElementById("preview-btn").addEventListener("click", openPreview);
+  document.getElementById("more-btn").addEventListener("click", function (event) {
+    event.stopPropagation();
+    setMenu(!moreOpen);
+  });
+  document.getElementById("menu-pause").addEventListener("click", function () {
+    setMenu(false);
+    togglePause();
+  });
+  document.getElementById("menu-audit").addEventListener("click", function () {
+    setMenu(false);
+    openAudit();
+  });
+  document.getElementById("menu-preview").addEventListener("click", function () {
+    setMenu(false);
+    openPreview();
+  });
+
+  function togglePause() {
+    paused = !paused;
+    renderChrome();
+    renderBand();
+    if (!pendingDecisions().length) renderZero(resolved.size ? "cleared" : "scenario");
+    window.V3.toast(root, paused ? "已暂停调度 · 仅本页有效" : "已恢复调度 · 仅本页有效");
+  }
+
+  queueEl.addEventListener("click", function (event) {
+    const row = event.target.closest("[data-select]");
+    if (row) {
+      selectItem(row.getAttribute("data-select"), { openDetail: true });
+      return;
+    }
+    const chip = event.target.closest("[data-filter]");
+    if (chip) {
+      applyFilter(chip.getAttribute("data-filter"));
+      return;
+    }
+    const goto = event.target.closest("[data-goto]");
+    if (goto) {
+      selectItem(goto.getAttribute("data-goto"), { openDetail: true });
+    }
+  });
+
+  detailEl.addEventListener("click", function (event) {
+    const act = event.target.closest("[data-act]");
+    if (act) {
+      const kind = act.getAttribute("data-act");
+      if (kind === "primary") primaryFlow();
+      else if (kind === "defer") toggleDefer();
+      else if (kind === "info") {
+        const details = detailEl.querySelector(".evidence");
+        if (details) {
+          details.open = true;
+          const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          details.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+        }
+      } else if (kind === "back") {
+        workspace.classList.remove("detail-open");
+        announce("已返回队列");
+      }
+      return;
+    }
+    const copy = event.target.closest("[data-copy]");
+    if (copy) {
+      window.V3.copy(copy.getAttribute("data-copy")).then(function () {
+        window.V3.toast(root, "已复制到剪贴板");
+      });
+      return;
+    }
+    const reset = event.target.closest("[data-reset-filter]");
+    if (reset) {
+      filter = "all";
+      const visible = visibleDecisions();
+      selectedId = visible.length ? visible[0].id : null;
+      renderAll();
+    }
+  });
+
+  zeroEl.addEventListener("click", function (event) {
+    if (event.target.closest('[data-zero="handoff"]')) openHandoff();
+    else if (event.target.closest('[data-zero="audit"]')) openAudit();
+  });
+
+  bannerEl.addEventListener("click", function (event) {
+    const btn = event.target.closest("[data-banner-act]");
+    if (!btn) return;
+    if (btn.getAttribute("data-banner-act") === "bridge") {
+      openBridge();
+    } else {
+      window.V3.toast(root, data.state === "error" ? "预览环境：不会重新读取远端" : "预览环境：不会发起真实连接");
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!moreOpen) return;
+    if (event.target.closest("#more-menu") || event.target.closest("#more-btn")) return;
+    setMenu(false);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (event.key === "Escape" && moreOpen) {
+      setMenu(false);
+      return;
+    }
+    if (moreOpen) return;
+    const visible = visibleDecisions();
+    if (!visible.length) return;
+    let index = visible.findIndex((d) => d.id === selectedId);
+    if (index < 0) index = 0;
+    const key = event.key.toLowerCase();
+    if (key === "j" || event.key === "ArrowDown") {
+      event.preventDefault();
+      selectItem(visible[(index + 1) % visible.length].id);
+    } else if (key === "k" || event.key === "ArrowUp") {
+      event.preventDefault();
+      selectItem(visible[(index - 1 + visible.length) % visible.length].id);
+    } else if (key === "a") {
+      const d = currentItem();
+      if (d && !primaryDisabled(d)) {
+        event.preventDefault();
+        primaryFlow();
+      }
+    }
+  });
+
+  /* ---------- init ---------- */
+
+  if (pendingDecisions().length) {
+    const initial = visibleDecisions();
+    selectedId = initial.length ? initial[0].id : pendingDecisions()[0].id;
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>
