@@ -120,7 +120,7 @@
           <p class="mf3-meta">最近一次回传：${esc(data.lastDelivered || "H-1031 · 播客封面方向审查 · 今天 14:20")}</p>
           <div class="mf3-row-flex" style="margin-top:10px">
             <button class="mf3-btn mf3-btn-secondary mf3-btn-sm">查看最近完成</button>
-            <button class="mf3-btn mf3-btn-quiet mf3-btn-sm">新建交接</button>
+            <button class="mf3-btn mf3-btn-primary mf3-btn-sm">新建交接</button>
           </div>
         </div>`;
       return;

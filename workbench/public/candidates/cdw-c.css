@@ -425,3 +425,6 @@
   .d-meta { width: 100%; margin-left: 0; }
 }
 .recent-row span, .ctx-note { font-size: 12px; }
+@media (max-width: 860px) {
+  .d-actions > .mf3-btn-primary { display: none; }
+}
