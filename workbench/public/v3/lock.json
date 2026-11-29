@@ -1,7 +1,7 @@
 {
   "schemaVersion": "mayf3-v3-preview-lock-v1",
   "version": "3.0.0-draft",
-  "sourceCommit": "1f1a2d3",
+  "sourceCommit": "8f3c09b",
   "files": {
     "foundation.css": {
       "sha256": "36f53cadce2862eb1cfb04026d78c772e6d36f220a045d81b7a14ff3e2306fc2",
