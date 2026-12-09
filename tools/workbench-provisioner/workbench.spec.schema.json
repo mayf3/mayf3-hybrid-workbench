@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mayf3-hybrid-workbench/tools/workbench-provisioner/workbench.spec.schema.json",
+  "title": "Declarative business workbench specification",
+  "description": "Normative contract for a per-domain business workbench specification. The provisioner in provisioner.mjs enforces this contract fail-closed: any field outside the allowlist, any inline-body transport declaration, any control-plane bound above the hard cap, and any unknown slot type is hard-rejected. Idempotent derivation guarantees: provisioning the same domainId twice with the same spec returns the identical workbenchId, an identical manifest SHA-256 digest and budgetDelta === 0; a different domainOwnerAgentId on an existing domainId is rejected as an owner hijack. Formal counterpart: the idempotent provisioning and thin control-plane slices of mayf3/primitives#38 (merged at e46a165); the reference-only exchange contract is implemented end-to-end by dsh-agent-core#720 (merged at 5d0ef12ed).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "domainId",
+    "domainOwnerAgentId",
+    "businessKey",
+    "title",
+    "slots",
+    "artifactExchange",
+    "provenance"
+  ],
+  "properties": {
+    "domainId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "Unique business domain identifier. One workbench per domain; the workbenchId is deterministically derived from this value."
+    },
+    "domainOwnerAgentId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Sole owning agent of the domain workbench. Re-provisioning an existing domainId with a different owner is a hard reject (owner hijack)."
+    },
+    "businessKey": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable business identifier of the workbench (logical identity, independent of file paths)."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable workbench title."
+    },
+    "slots": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Workbench extension slots (cards and views). Slot types are allowlisted; unknown types are hard-rejected.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "key"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["card", "view"],
+            "description": "Allowlisted slot types: card or view."
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stable slot key; must be unique within the spec."
+          },
+          "title": {
+            "type": "string",
+            "description": "Optional slot display title."
+          },
+          "sourceArtifactId": {
+            "type": "string",
+            "description": "Optional artifactId the slot renders via the reference-only exchange."
+          }
+        }
+      }
+    },
+    "artifactExchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "maxControlPlaneBytes"],
+      "description": "Cross-zone artifact exchange configuration. Only the reference-only mode is legal; inline body transport is structurally forbidden.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "const": "reference-only",
+          "description": "The only legal exchange mode: bodies travel through the content-addressed exchange, workflow messages carry lightweight references."
+        },
+        "maxControlPlaneBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096,
+          "description": "Control-plane payload bound in bytes; the hard cap is 4096 and larger bounds are rejected."
+        },
+        "inlineBodyAllowed": {
+          "type": "boolean",
+          "const": false,
+          "description": "Must be false or omitted; declaring inline body transport is a hard reject."
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceRepo", "sourceCommit"],
+      "description": "Source traceability metadata for the specification.",
+      "properties": {
+        "sourceRepo": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repository that authored this specification."
+        },
+        "sourceCommit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$",
+          "description": "Full git commit SHA the specification was authored at."
+        },
+        "declaredAt": {
+          "type": "string",
+          "description": "RFC3339 declaration timestamp."
+        }
+      }
+    }
+  }
+}
