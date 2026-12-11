@@ -1,0 +1,29 @@
+{
+  "domainId": "f9b5682c",
+  "domainOwnerAgentId": "8b44befd",
+  "businessKey": "blog-publishing",
+  "title": "博客发布工作台",
+  "slots": [
+    { "type": "card", "key": "outline-review-card", "title": "大纲审核卡", "sourceArtifactId": "blog-outline" },
+    { "type": "view", "key": "article-pipeline-view", "title": "文章流水线视图" },
+    { "type": "card", "key": "publish-receipt-card", "title": "发布回执卡" }
+  ],
+  "artifactExchange": {
+    "mode": "reference-only",
+    "maxControlPlaneBytes": 4096,
+    "inlineBodyAllowed": false
+  },
+  "hosting": {
+    "mode": "embedded-route",
+    "routePath": "/w/blog-publishing"
+  },
+  "placement": {
+    "mode": "base-subdir",
+    "subdir": "projects/blog-publishing"
+  },
+  "provenance": {
+    "sourceRepo": "mayf3/mayf3-hybrid-workbench",
+    "sourceCommit": "12ebeadb5aa04b9425b2eafb1e5e47e8918b4c06",
+    "declaredAt": "2026-12-11T00:00:00.000Z"
+  }
+}

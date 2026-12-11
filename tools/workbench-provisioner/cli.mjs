@@ -4,6 +4,10 @@
  * Usage:
  *   node tools/workbench-provisioner/cli.mjs <spec.json>                     plan only (in-memory)
  *   node tools/workbench-provisioner/cli.mjs <spec.json> --state-dir <dir>   persistent registry
+ *   node tools/workbench-provisioner/cli.mjs <spec.json> --projects-dir <dir>
+ *       additionally write projects/<businessKey>/workbench.manifest.json and
+ *       projects/<businessKey>/itops-fragments.json (declared-registry-v1
+ *       serviceEntry + routeEntry)
  *
  * With --state-dir the registry is persisted at <dir>/workbench-registry.json;
  * re-running the same spec against the same state dir reuses the workbench:
@@ -17,6 +21,8 @@ import path from "node:path";
 import process from "node:process";
 import {
   WorkbenchProvisionError,
+  buildItOpsRegistryFragments,
+  buildProjectManifest,
   canonicalJson,
   createWorkbenchProvisioner,
   normalizedSpecDigest,
@@ -42,8 +48,11 @@ function loadRegistry(stateDir) {
 function main(argv) {
   const specPath = argv.find((arg) => !arg.startsWith("--"));
   const stateDirFlag = argv.indexOf("--state-dir");
-  if (!specPath || specPath.startsWith("--") || (stateDirFlag !== -1 && !argv[stateDirFlag + 1])) {
-    console.error("usage: node tools/workbench-provisioner/cli.mjs <spec.json> [--state-dir <dir>]");
+  const projectsDirFlag = argv.indexOf("--projects-dir");
+  if (!specPath || specPath.startsWith("--")
+      || (stateDirFlag !== -1 && !argv[stateDirFlag + 1])
+      || (projectsDirFlag !== -1 && !argv[projectsDirFlag + 1])) {
+    console.error("usage: node tools/workbench-provisioner/cli.mjs <spec.json> [--state-dir <dir>] [--projects-dir <dir>]");
     return 2;
   }
   const spec = JSON.parse(readFileSync(specPath, "utf8"));
@@ -84,12 +93,34 @@ function main(argv) {
     };
     mkdirSync(path.dirname(state.file), { recursive: true });
     writeFileSync(state.file, `${JSON.stringify(canonicalJson(state), null, 2)}\n`);
-    console.log(JSON.stringify({ ...result, registry: state.file }, null, 2));
+    let projectDir;
+    if (projectsDirFlag !== -1) {
+      projectDir = writeProjectArtifacts(argv[projectsDirFlag + 1], result);
+    }
+    console.log(JSON.stringify({ ...result, registry: state.file, projectDir }, null, 2));
     return 0;
   }
 
-  console.log(JSON.stringify(provisioner.provisionWorkbench(spec), null, 2));
+  const plan = provisioner.provisionWorkbench(spec);
+  let planProjectDir;
+  if (projectsDirFlag !== -1) {
+    planProjectDir = writeProjectArtifacts(argv[projectsDirFlag + 1], plan);
+  }
+  console.log(JSON.stringify({ ...plan, projectDir: planProjectDir }, null, 2));
   return 0;
+}
+
+/** Write projects/<businessKey>/workbench.manifest.json plus the
+ * declared-registry-v1 service/route fragments. Returns the written
+ * directory. */
+function writeProjectArtifacts(rootDir, result) {
+  const dir = path.join(path.resolve(rootDir), `projects/${result.manifest.businessKey}`);
+  mkdirSync(dir, { recursive: true });
+  const manifest = buildProjectManifest(result);
+  const fragments = buildItOpsRegistryFragments(result);
+  writeFileSync(path.join(dir, "workbench.manifest.json"), `${JSON.stringify(canonicalJson(manifest), null, 2)}\n`);
+  writeFileSync(path.join(dir, "itops-fragments.json"), `${JSON.stringify(canonicalJson(fragments), null, 2)}\n`);
+  return dir;
 }
 
 try {

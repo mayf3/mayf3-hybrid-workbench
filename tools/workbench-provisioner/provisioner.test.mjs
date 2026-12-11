@@ -8,6 +8,8 @@ import process from "node:process";
 import {
   CONTROL_PLANE_BYTES_HARD_CAP,
   WorkbenchProvisionError,
+  buildItOpsRegistryFragments,
+  buildProjectManifest,
   createWorkbenchProvisioner,
   manifestSha256,
   normalizedSpecDigest,
@@ -189,4 +191,185 @@ test("cli e2e: two persistent runs on the blog fixture are budget-neutral and id
   } finally {
     rmSync(stateDir, { recursive: true, force: true });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Hosting modes, placement, IT registry fragments and promotion contracts.
+// ---------------------------------------------------------------------------
+
+function hostingSpec() {
+  return cloneSpec({
+    businessKey: "blog-publishing",
+    hosting: { mode: "embedded-route", routePath: "/w/blog-publishing" },
+    placement: { mode: "base-subdir", subdir: "projects/blog-publishing" },
+  });
+}
+
+test("hosting: embedded-route + base-subdir emits a projects manifest with zero new ports and valid IT fragments", () => {
+  const provisioner = createWorkbenchProvisioner();
+  const result = provisioner.provisionWorkbench(hostingSpec());
+  assert.equal(result.workbenchId, "wb-f9b5682c");
+  assert.equal(result.manifest.hosting.mode, "embedded-route");
+  assert.equal(result.manifest.hosting.port, undefined);
+  assert.equal(result.manifest.placement.mode, "base-subdir");
+  assert.equal(result.manifest.placement.directory, "projects/blog-publishing");
+  const fragments = buildItOpsRegistryFragments(result);
+  assert.match(fragments.serviceEntry.resource_id, /^service:/);
+  assert.equal(fragments.serviceEntry.ports.length, 0);
+  assert.equal(fragments.serviceEntry.environment, "PRODUCTION");
+  assert.equal(fragments.serviceEntry.owner, "8b44befd");
+  assert.match(fragments.routeEntry.resource_id, /^route:/);
+  assert.equal(fragments.routeEntry.path, "/w/blog-publishing");
+  assert.equal(typeof fragments.routeEntry.target_port, "number");
+  assert.equal(fragments.routeEntry.target_service, fragments.serviceEntry.resource_id);
+  const projectManifest = buildProjectManifest(result);
+  assert.equal(projectManifest.directory, "projects/blog-publishing");
+  assert.equal(projectManifest.routePath, "/w/blog-publishing");
+  // Idempotence on the hosting-shaped spec.
+  const repeat = provisioner.provisionWorkbench(hostingSpec());
+  assert.equal(repeat.budgetDelta, 0);
+  assert.equal(repeat.manifestSha256, result.manifestSha256);
+});
+
+test("hosting: standalone-service with IT approval and a free port allocates the port", () => {
+  const provisioner = createWorkbenchProvisioner();
+  const spec = hostingSpec();
+  spec.hosting = { mode: "standalone-service", routePath: "/w/blog-publishing", standalone: { port: 9021, itOpsApprovalId: "ITOPS-APP-001" } };
+  const result = provisioner.provisionWorkbench(spec);
+  assert.equal(result.manifest.hosting.mode, "standalone-service");
+  assert.equal(result.manifest.hosting.port, 9021);
+  const fragments = buildItOpsRegistryFragments(result);
+  assert.deepEqual(fragments.serviceEntry.ports, ["9021"]);
+  assert.equal(fragments.routeEntry.target_port, 9021);
+});
+
+test("hosting: embedded-route with an inline port declaration is hard rejected", () => {
+  const provisioner = createWorkbenchProvisioner();
+  const spec = hostingSpec();
+  spec.hosting = { mode: "embedded-route", routePath: "/w/blog-publishing", standalone: { port: 9022, itOpsApprovalId: "ITOPS-APP-002" } };
+  expectReject(() => provisioner.provisionWorkbench(spec), "EMBEDDED_PORT_FORBIDDEN");
+});
+
+test("hosting: standalone-service without an IT approval id is hard rejected", () => {
+  const provisioner = createWorkbenchProvisioner();
+  const spec = hostingSpec();
+  spec.hosting = { mode: "standalone-service", routePath: "/w/blog-publishing", standalone: { port: 9023 } };
+  expectReject(() => provisioner.provisionWorkbench(spec), "MISSING_IT_OPS_APPROVAL");
+});
+
+test("hosting: a port inside the protected core set is hard rejected", () => {
+  const provisioner = createWorkbenchProvisioner();
+  const spec = hostingSpec();
+  spec.hosting = { mode: "standalone-service", routePath: "/w/blog-publishing", standalone: { port: 8989, itOpsApprovalId: "ITOPS-APP-003" } };
+  expectReject(() => provisioner.provisionWorkbench(spec), "CORE_PORT_CONFLICT");
+});
+
+test("hosting: a port already allocated by another workbench is hard rejected", () => {
+  const provisioner = createWorkbenchProvisioner();
+  const first = hostingSpec();
+  first.hosting = { mode: "standalone-service", routePath: "/w/blog-publishing", standalone: { port: 9024, itOpsApprovalId: "ITOPS-APP-004" } };
+  provisioner.provisionWorkbench(first);
+  const second = hostingSpec();
+  second.domainId = "podcast-studio-01";
+  second.businessKey = "podcast-publishing";
+  second.placement = { mode: "base-subdir", subdir: "projects/podcast-publishing" };
+  second.hosting = { mode: "standalone-service", routePath: "/w/podcast-publishing", standalone: { port: 9024, itOpsApprovalId: "ITOPS-APP-005" } };
+  expectReject(() => provisioner.provisionWorkbench(second), "PORT_ALREADY_ALLOCATED");
+});
+
+test("hosting: a different domain cannot take an existing businessKey (directory and route collision)", () => {
+  const provisioner = createWorkbenchProvisioner();
+  provisioner.provisionWorkbench(hostingSpec());
+  const squatter = hostingSpec();
+  squatter.domainId = "news-studio-01";
+  squatter.domainOwnerAgentId = "agent-news-owner";
+  expectReject(() => provisioner.provisionWorkbench(squatter), "BUSINESS_KEY_TAKEN");
+});
+
+test("promotion: embedded to standalone keeps identity and kernel immutable", () => {
+  const provisioner = createWorkbenchProvisioner();
+  const first = provisioner.provisionWorkbench(hostingSpec());
+  const promoted = provisioner.promoteWorkbenchHosting({
+    domainId: "f9b5682c",
+    port: 9030,
+    itOpsApprovalId: "ITOPS-APP-010",
+    externalRepo: { repoUrl: "https://github.com/mayf3/blog-workbench", commitSha: "a".repeat(40) },
+    expectedDomainOwnerAgentId: "8b44befd",
+  });
+  assert.equal(promoted.workbenchId, first.workbenchId);
+  assert.equal(promoted.manifest.workbenchId, first.workbenchId);
+  assert.equal(promoted.manifest.domainId, first.manifest.domainId);
+  assert.equal(promoted.manifest.ownerBinding.domainOwnerAgentId, "8b44befd");
+  assert.deepEqual(promoted.manifest.kernel, first.manifest.kernel);
+  assert.equal(promoted.manifest.hosting.mode, "standalone-service");
+  assert.equal(promoted.manifest.hosting.port, 9030);
+  assert.equal(promoted.manifest.placement.mode, "external-repo");
+  assert.equal(promoted.budgetDelta, 0);
+});
+
+test("promotion: owner hijack and inline-body relaxation are hard rejected", () => {
+  const provisioner = createWorkbenchProvisioner();
+  provisioner.provisionWorkbench(hostingSpec());
+  expectReject(
+    () => provisioner.promoteWorkbenchHosting({
+      domainId: "f9b5682c", port: 9031, itOpsApprovalId: "ITOPS-APP-011",
+      externalRepo: { repoUrl: "https://github.com/mayf3/blog-workbench", commitSha: "b".repeat(40) },
+      expectedDomainOwnerAgentId: "agent-rogue-owner",
+    }),
+    "OWNER_HIJACK_FORBIDDEN",
+  );
+  expectReject(
+    () => provisioner.promoteWorkbenchHosting({
+      domainId: "f9b5682c", port: 9031, itOpsApprovalId: "ITOPS-APP-011",
+      externalRepo: { repoUrl: "https://github.com/mayf3/blog-workbench", commitSha: "b".repeat(40) },
+      inlineBodyAllowed: true,
+    }),
+    "INLINE_BODY_FORBIDDEN",
+  );
+});
+
+test("promotion: core port, occupied port, missing repo and unknown domain are hard rejected", () => {
+  const provisioner = createWorkbenchProvisioner();
+  provisioner.provisionWorkbench(hostingSpec());
+  const base = { domainId: "f9b5682c", itOpsApprovalId: "ITOPS-APP-012" };
+  expectReject(
+    () => provisioner.promoteWorkbenchHosting({ ...base, port: 4001, externalRepo: { repoUrl: "https://x", commitSha: "c".repeat(40) } }),
+    "CORE_PORT_CONFLICT",
+  );
+  const other = hostingSpec();
+  other.domainId = "podcast-studio-01";
+  other.businessKey = "podcast-publishing";
+  other.placement = { mode: "base-subdir", subdir: "projects/podcast-publishing" };
+  other.hosting = { mode: "standalone-service", routePath: "/w/podcast-publishing", standalone: { port: 9024, itOpsApprovalId: "ITOPS-APP-005" } };
+  provisioner.provisionWorkbench(other);
+  console.error("DEBUG domains:", JSON.stringify([...provisioner.domains].map(([k, v]) => ({ k, hosting: v.hosting }))));
+  expectReject(
+    () => provisioner.promoteWorkbenchHosting({ ...base, port: 9024, externalRepo: { repoUrl: "https://x", commitSha: "c".repeat(40) } }),
+    "PORT_ALREADY_ALLOCATED",
+  );
+  expectReject(
+    () => provisioner.promoteWorkbenchHosting({ ...base, port: 9032 }),
+    "MISSING_EXTERNAL_REPO",
+  );
+  expectReject(
+    () => provisioner.promoteWorkbenchHosting({ ...base, domainId: "ghost-domain-01", port: 9033, externalRepo: { repoUrl: "https://x", commitSha: "d".repeat(40) } }),
+    "WORKBENCH_NOT_FOUND",
+  );
+});
+
+test("hosting: routePath must equal /w/<businessKey>", () => {
+  const provisioner = createWorkbenchProvisioner();
+  const spec = hostingSpec();
+  spec.hosting = { mode: "embedded-route", routePath: "/w/other-key" };
+  expectReject(() => provisioner.provisionWorkbench(spec), "ROUTE_PATH_MISMATCH");
+});
+
+test("itops fragments: the committed blog-publishing sample satisfies the declared-registry structural contract", () => {
+  const fragments = JSON.parse(readFileSync(path.join(TOOL_DIR, "../../projects/blog-publishing/itops-fragments.json"), "utf8"));
+  assert.match(fragments.serviceEntry.resource_id, /^service:/);
+  assert.match(fragments.routeEntry.resource_id, /^route:/);
+  assert.equal(fragments.serviceEntry.ports.length, 0);
+  assert.equal(fragments.serviceEntry.must_run_24x7, false);
+  assert.equal(fragments.routeEntry.target_service, fragments.serviceEntry.resource_id);
+  assert.equal(fragments.serviceEntry.healthcheck, fragments.routeEntry.path);
 });

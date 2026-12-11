@@ -22,9 +22,17 @@ import { createHash } from "node:crypto";
 
 export const WORKBENCH_MANIFEST_SCHEMA = "workbench-manifest-v1";
 export const WORKBENCH_KERNEL_SCHEMA = "workbench-kernel-v1";
+export const WORKBENCH_PROJECT_MANIFEST_SCHEMA = "workbench-project-manifest-v1";
 export const CONTROL_PLANE_BYTES_HARD_CAP = 4096;
 
 export const SLOT_TYPES = Object.freeze(["card", "view"]);
+
+/** Ports protected for the four core services; workbench hosting may never
+ * bind them (zero rogue processes). */
+export const CORE_PORTS = Object.freeze([8788, 8795, 8989, 4001]);
+
+export const HOSTING_MODES = Object.freeze(["embedded-route", "standalone-service"]);
+export const PLACEMENT_MODES = Object.freeze(["base-subdir", "external-repo"]);
 
 const SPEC_FIELDS = Object.freeze([
   "domainId",
@@ -34,6 +42,8 @@ const SPEC_FIELDS = Object.freeze([
   "slots",
   "artifactExchange",
   "provenance",
+  "hosting",
+  "placement",
 ]);
 
 const DOMAIN_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -152,6 +162,115 @@ function validateProvenance(provenance) {
   return { sourceRepo: provenance.sourceRepo, sourceCommit: provenance.sourceCommit, declaredAt: provenance.declaredAt };
 }
 
+/** Validate the hosting declaration. Defaults to embedded-route with the
+ * canonical /w/<businessKey> route. Fail-closed rules:
+ * - embedded-route must not carry any standalone block (zero new processes,
+ *   zero new ports — an inline port declaration is a hard reject);
+ * - standalone-service requires standalone.port (1..65535) and
+ *   standalone.itOpsApprovalId;
+ * - routePath, when present, must equal /w/<businessKey>. */
+function validateHosting(hosting, businessKey) {
+  if (hosting === undefined) {
+    return { mode: "embedded-route", routePath: `/w/${businessKey}`, standalone: undefined };
+  }
+  if (!hosting || typeof hosting !== "object" || Array.isArray(hosting)) {
+    fail("INVALID_SPEC", "hosting must be an object");
+  }
+  for (const key of Object.keys(hosting)) {
+    if (!["mode", "routePath", "standalone"].includes(key)) {
+      fail("UNKNOWN_SPEC_FIELD", `hosting.${key} is not part of the spec allowlist`);
+    }
+  }
+  const mode = hosting.mode === undefined ? "embedded-route" : hosting.mode;
+  if (!HOSTING_MODES.includes(mode)) {
+    fail("INVALID_HOSTING_MODE", `hosting.mode ${JSON.stringify(mode)} is not an allowlisted hosting mode`);
+  }
+  if (mode === "embedded-route" && hosting.standalone !== undefined) {
+    if (hosting.standalone && hosting.standalone.port !== undefined) {
+      fail("EMBEDDED_PORT_FORBIDDEN", "embedded-route hosting opens zero new ports; standalone.port is forbidden");
+    }
+    fail("STANDALONE_NOT_ALLOWED_EMBEDDED", "hosting.standalone is only legal under standalone-service mode");
+  }
+  let standalone;
+  if (hosting.standalone !== undefined) {
+    const st = hosting.standalone;
+    if (!st || typeof st !== "object" || Array.isArray(st)) {
+      fail("INVALID_SPEC", "hosting.standalone must be an object");
+    }
+    for (const key of Object.keys(st)) {
+      if (!["port", "itOpsApprovalId"].includes(key)) {
+        fail("UNKNOWN_SPEC_FIELD", `hosting.standalone.${key} is not part of the spec allowlist`);
+      }
+    }
+    if (typeof st.port !== "number" || !Number.isInteger(st.port) || st.port < 1 || st.port > 65535) {
+      fail("MISSING_STANDALONE_PORT", "hosting.standalone.port must be an integer in 1..65535");
+    }
+    if (typeof st.itOpsApprovalId !== "string" || st.itOpsApprovalId.length === 0) {
+      fail("MISSING_IT_OPS_APPROVAL", "standalone-service hosting requires a non-empty hosting.standalone.itOpsApprovalId");
+    }
+    standalone = { port: st.port, itOpsApprovalId: st.itOpsApprovalId };
+  }
+  const routePath = hosting.routePath === undefined ? `/w/${businessKey}` : hosting.routePath;
+  if (typeof routePath !== "string" || !/^\/w\/[a-z0-9][a-z0-9-]{0,63}$/.test(routePath)) {
+    fail("ROUTE_PATH_INVALID", 'hosting.routePath must match /w/<businessKey>');
+  }
+  if (routePath !== `/w/${businessKey}`) {
+    fail("ROUTE_PATH_MISMATCH", `hosting.routePath must equal /w/${businessKey}`);
+  }
+  return { mode, routePath, standalone };
+}
+
+/** Validate the repository placement. Defaults to base-subdir at
+ * projects/<businessKey>; external-repo requires the external repository
+ * address and its pinned 40-hex commit. */
+function validatePlacement(placement, businessKey) {
+  if (placement === undefined) {
+    return { mode: "base-subdir", subdir: `projects/${businessKey}`, externalRepo: undefined };
+  }
+  if (!placement || typeof placement !== "object" || Array.isArray(placement)) {
+    fail("INVALID_SPEC", "placement must be an object");
+  }
+  for (const key of Object.keys(placement)) {
+    if (!["mode", "subdir", "externalRepo"].includes(key)) {
+      fail("UNKNOWN_SPEC_FIELD", `placement.${key} is not part of the spec allowlist`);
+    }
+  }
+  const mode = placement.mode === undefined ? "base-subdir" : placement.mode;
+  if (!PLACEMENT_MODES.includes(mode)) {
+    fail("INVALID_PLACEMENT_MODE", `placement.mode ${JSON.stringify(mode)} is not an allowlisted placement mode`);
+  }
+  const subdir = placement.subdir === undefined ? `projects/${businessKey}` : placement.subdir;
+  if (subdir !== `projects/${businessKey}`) {
+    fail("SUBDIR_MISMATCH", `placement.subdir is fixed to projects/${businessKey}`);
+  }
+  let externalRepo;
+  if (mode === "base-subdir" && placement.externalRepo !== undefined) {
+    fail("EXTERNAL_REPO_NOT_ALLOWED", "placement.externalRepo is only legal under external-repo mode");
+  }
+  if (placement.externalRepo !== undefined) {
+    const er = placement.externalRepo;
+    if (!er || typeof er !== "object" || Array.isArray(er)) {
+      fail("INVALID_SPEC", "placement.externalRepo must be an object");
+    }
+    for (const key of Object.keys(er)) {
+      if (!["repoUrl", "commitSha"].includes(key)) {
+        fail("UNKNOWN_SPEC_FIELD", `placement.externalRepo.${key} is not part of the spec allowlist`);
+      }
+    }
+    if (typeof er.repoUrl !== "string" || er.repoUrl.length === 0) {
+      fail("MISSING_EXTERNAL_REPO", "external-repo placement requires a non-empty placement.externalRepo.repoUrl");
+    }
+    if (typeof er.commitSha !== "string" || !FULL_COMMIT_PATTERN.test(er.commitSha)) {
+      fail("MISSING_EXTERNAL_REPO", "placement.externalRepo.commitSha must be a full 40-hex git commit SHA");
+    }
+    externalRepo = { repoUrl: er.repoUrl, commitSha: er.commitSha };
+  }
+  if (mode === "external-repo" && externalRepo === undefined) {
+    fail("MISSING_EXTERNAL_REPO", "external-repo placement requires placement.externalRepo");
+  }
+  return { mode, subdir, externalRepo };
+}
+
 /**
  * Validate a declarative workbench spec. Fail-closed: unknown fields, missing
  * owner, non-reference-only exchange, oversized control-plane bounds, unknown
@@ -181,6 +300,8 @@ export function validateWorkbenchSpec(spec) {
     slots: validateSlots(spec.slots),
     artifactExchange: validateArtifactExchange(spec.artifactExchange),
     provenance: validateProvenance(spec.provenance),
+    hosting: validateHosting(spec.hosting, spec.businessKey),
+    placement: validatePlacement(spec.placement, spec.businessKey),
   };
 }
 
@@ -202,12 +323,45 @@ export function normalizedSpecDigest(spec) {
  * - same domainId with a different owner: OWNER_HIJACK_FORBIDDEN;
  * - same domainId + owner with a different spec: WORKBENCH_SPEC_MISMATCH.
  */
-export function createWorkbenchProvisioner() {
+export function createWorkbenchProvisioner({ occupiedPorts = [] } = {}) {
   const domains = new Map();
+
+  function allocatedStandalonePorts(exceptDomainId) {
+    const ports = new Set(occupiedPorts);
+    for (const [domainId, entry] of domains) {
+      if (entry.hosting?.mode === "standalone-service" && domainId !== exceptDomainId) {
+        ports.add(entry.hosting.standalone.port);
+      }
+    }
+    return ports;
+  }
+
+  function assertPortFree(port, exceptDomainId) {
+    if (CORE_PORTS.includes(port)) {
+      fail("CORE_PORT_CONFLICT", `port ${port} is a protected core port (${CORE_PORTS.join(", ")})`);
+    }
+    if (allocatedStandalonePorts(exceptDomainId).has(port)) {
+      fail("PORT_ALREADY_ALLOCATED", `port ${port} is already allocated to another service or workbench`);
+    }
+  }
 
   function provisionWorkbench(spec) {
     const normalized = validateWorkbenchSpec(spec);
     const domainId = normalized.domainId;
+    // Cross-domain injectivity: a business key (and therefore its derived
+    // projects/<businessKey> directory and /w/<businessKey> route) belongs to
+    // at most one domain.
+    for (const [takenDomainId, entry] of domains) {
+      if (entry.businessKey === normalized.businessKey && takenDomainId !== domainId) {
+        fail(
+          "BUSINESS_KEY_TAKEN",
+          `businessKey "${normalized.businessKey}" is already bound to domain ${takenDomainId}; projects/${normalized.businessKey} and /w/${normalized.businessKey} would collide`,
+        );
+      }
+    }
+    if (normalized.hosting.mode === "standalone-service") {
+      assertPortFree(normalized.hosting.standalone.port, domainId);
+    }
     const existing = domains.get(domainId);
     if (existing) {
       if (existing.domainOwnerAgentId !== normalized.domainOwnerAgentId) {
@@ -241,6 +395,16 @@ export function createWorkbenchProvisioner() {
       },
       slots: normalized.slots,
       artifactExchange: normalized.artifactExchange,
+      hosting: {
+        mode: normalized.hosting.mode,
+        routePath: normalized.hosting.routePath,
+        port: normalized.hosting.standalone?.port,
+      },
+      placement: {
+        mode: normalized.placement.mode,
+        directory: `projects/${normalized.businessKey}`,
+        externalRepo: normalized.placement.externalRepo,
+      },
       kernel: {
         schemaVersion: WORKBENCH_KERNEL_SCHEMA,
         singleDomainOwnerBinding: true,
@@ -255,6 +419,9 @@ export function createWorkbenchProvisioner() {
     domains.set(domainId, {
       workbenchId,
       domainOwnerAgentId: normalized.domainOwnerAgentId,
+      businessKey: normalized.businessKey,
+      hosting: normalized.hosting,
+      placement: normalized.placement,
       specSha256: sha256(JSON.stringify(canonicalJson(normalized))),
       manifest,
       manifestSha256: digest,
@@ -265,6 +432,70 @@ export function createWorkbenchProvisioner() {
       budgetDelta: 1,
       reused: false,
       manifest,
+      manifestSha256: digest,
+    };
+  }
+
+  /** Explicit hosting upgrade: (embedded-route, base-subdir) ->
+   * (standalone-service, external-repo). Identity and the safety kernel are
+   * immutable; the upgrade requires an IT operations approval id, a port
+   * disjoint from CorePorts and occupied ports, and the external repository
+   * pin. Any attempt to relax the kernel (inline body transport) or to hijack
+   * the owner is a hard reject. */
+  function promoteWorkbenchHosting({ domainId, port, itOpsApprovalId, externalRepo, expectedDomainOwnerAgentId, inlineBodyAllowed } = {}) {
+    if (inlineBodyAllowed === true) {
+      fail("INLINE_BODY_FORBIDDEN", "promotion cannot relax the control-plane policy: inline body transport stays forbidden");
+    }
+    const existing = domains.get(domainId);
+    if (!existing) {
+      fail("WORKBENCH_NOT_FOUND", `domain ${domainId} has no provisioned workbench`);
+    }
+    if (expectedDomainOwnerAgentId !== undefined && expectedDomainOwnerAgentId !== existing.domainOwnerAgentId) {
+      fail(
+        "OWNER_HIJACK_FORBIDDEN",
+        `domain ${domainId} is bound to owner ${existing.domainOwnerAgentId}; promotion as ${expectedDomainOwnerAgentId} is an owner hijack`,
+      );
+    }
+    if (existing.hosting.mode === "standalone-service") {
+      fail("ALREADY_STANDALONE", `domain ${domainId} is already hosted as standalone-service`);
+    }
+    if (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 65535) {
+      fail("MISSING_STANDALONE_PORT", "promotion requires an integer port in 1..65535");
+    }
+    assertPortFree(port, domainId);
+    if (typeof itOpsApprovalId !== "string" || itOpsApprovalId.length === 0) {
+      fail("MISSING_IT_OPS_APPROVAL", "promotion requires a non-empty itOpsApprovalId");
+    }
+    if (!externalRepo || typeof externalRepo !== "object"
+        || typeof externalRepo.repoUrl !== "string" || externalRepo.repoUrl.length === 0
+        || typeof externalRepo.commitSha !== "string" || !FULL_COMMIT_PATTERN.test(externalRepo.commitSha)) {
+      fail("MISSING_EXTERNAL_REPO", "promotion requires externalRepo { repoUrl, commitSha (40-hex) }");
+    }
+    const promotedManifest = {
+      ...existing.manifest,
+      hosting: {
+        mode: "standalone-service",
+        routePath: existing.hosting.routePath,
+        port,
+      },
+      placement: {
+        mode: "external-repo",
+        directory: `projects/${existing.businessKey}`,
+        externalRepo: { repoUrl: externalRepo.repoUrl, commitSha: externalRepo.commitSha },
+      },
+    };
+    const digest = manifestSha256(promotedManifest);
+    existing.hosting = { mode: "standalone-service", routePath: existing.hosting.routePath, standalone: { port, itOpsApprovalId } };
+    existing.placement = { mode: "external-repo", subdir: `projects/${existing.businessKey}`, externalRepo };
+    existing.manifest = promotedManifest;
+    existing.manifestSha256 = digest;
+    return {
+      workbenchId: existing.workbenchId,
+      domainId,
+      budgetDelta: 0,
+      reused: true,
+      promoted: true,
+      manifest: promotedManifest,
       manifestSha256: digest,
     };
   }
@@ -281,5 +512,78 @@ export function createWorkbenchProvisioner() {
     };
   }
 
-  return { provisionWorkbench, getWorkbench, domains };
+  return { provisionWorkbench, promoteWorkbenchHosting, getWorkbench, domains };
+}
+
+// ---------------------------------------------------------------------------
+// Native IT operations registry output (declared-registry-v1).
+//
+// The fragments below merge directly into it-ops-control-plane's
+// inventory/declared/services.json and inventory/declared/routes.json and
+// pass scripts/ops_inventory/validate.py --strict with exit code 0: all
+// required fields are present, enum values match the declared schema, and
+// no cross-file reference array is left dangling.
+// ---------------------------------------------------------------------------
+
+/** Build the projects/<businessKey> workbench manifest from a provisioning
+ * result. Pure: no filesystem access. */
+export function buildProjectManifest(result) {
+  const m = result.manifest;
+  return {
+    schemaVersion: WORKBENCH_PROJECT_MANIFEST_SCHEMA,
+    workbenchId: m.workbenchId,
+    domainId: m.domainId,
+    businessKey: m.businessKey,
+    title: m.title,
+    ownerBinding: m.ownerBinding,
+    directory: m.placement.directory,
+    routePath: m.hosting.routePath,
+    hosting: { mode: m.hosting.mode, port: m.hosting.port },
+    placement: { mode: m.placement.mode, externalRepo: m.placement.externalRepo },
+    kernel: m.kernel,
+    artifactExchange: m.artifactExchange,
+    provenance: m.provenance,
+    manifestSha256: result.manifestSha256,
+  };
+}
+
+/** Build the declared-registry-v1 service + route entries for a provisioned
+ * workbench. embedded-route workbenches declare zero ports (static-files
+ * behind the base reverse proxy); standalone workbenches declare their
+ * bound port. No cross-file references are left dangling. */
+export function buildItOpsRegistryFragments(result) {
+  const m = result.manifest;
+  const serviceId = `service:workbench-${m.businessKey}`;
+  const standalone = m.hosting.mode === "standalone-service";
+  const serviceEntry = {
+    resource_id: serviceId,
+    name: `${m.businessKey} workbench — ${m.title}`,
+    environment: "PRODUCTION",
+    owner: m.ownerBinding.domainOwnerAgentId,
+    criticality: "P2",
+    lifecycle: "ACTIVE",
+    must_run_24x7: false,
+    deployment_method: standalone ? "unknown" : "static-files",
+    ports: standalone ? [String(m.hosting.port)] : [],
+    nginx_routes: [m.hosting.routePath],
+    datastore_ids: [],
+    dependency_service_ids: [],
+    secret_reference_ids: [],
+    healthcheck: m.hosting.routePath,
+    backup_policy: "",
+    recovery_runbook: "",
+    authoritative_for: [String(m.businessKey)],
+  };
+  const routeEntry = {
+    resource_id: `route:workbench-${m.businessKey}`,
+    path: m.hosting.routePath,
+    target_service: serviceId,
+    target_host: "127.0.0.1",
+    target_port: standalone ? m.hosting.port : 80,
+    expected_status: 200,
+    authentication_required: false,
+    public: false,
+    lifecycle: "ACTIVE",
+  };
+  return { serviceEntry, routeEntry };
 }

@@ -1,0 +1,36 @@
+{
+  "routeEntry": {
+    "authentication_required": false,
+    "expected_status": 200,
+    "lifecycle": "ACTIVE",
+    "path": "/w/blog-publishing",
+    "public": false,
+    "resource_id": "route:workbench-blog-publishing",
+    "target_host": "127.0.0.1",
+    "target_port": 80,
+    "target_service": "service:workbench-blog-publishing"
+  },
+  "serviceEntry": {
+    "authoritative_for": [
+      "blog-publishing"
+    ],
+    "backup_policy": "",
+    "criticality": "P2",
+    "datastore_ids": [],
+    "dependency_service_ids": [],
+    "deployment_method": "static-files",
+    "environment": "PRODUCTION",
+    "healthcheck": "/w/blog-publishing",
+    "lifecycle": "ACTIVE",
+    "must_run_24x7": false,
+    "name": "blog-publishing workbench — 博客发布工作台",
+    "nginx_routes": [
+      "/w/blog-publishing"
+    ],
+    "owner": "8b44befd",
+    "ports": [],
+    "recovery_runbook": "",
+    "resource_id": "service:workbench-blog-publishing",
+    "secret_reference_ids": []
+  }
+}

@@ -42,11 +42,17 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["type", "key"],
+        "required": [
+          "type",
+          "key"
+        ],
         "properties": {
           "type": {
             "type": "string",
-            "enum": ["card", "view"],
+            "enum": [
+              "card",
+              "view"
+            ],
             "description": "Allowlisted slot types: card or view."
           },
           "key": {
@@ -68,7 +74,10 @@
     "artifactExchange": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["mode", "maxControlPlaneBytes"],
+      "required": [
+        "mode",
+        "maxControlPlaneBytes"
+      ],
       "description": "Cross-zone artifact exchange configuration. Only the reference-only mode is legal; inline body transport is structurally forbidden.",
       "properties": {
         "mode": {
@@ -92,7 +101,10 @@
     "provenance": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["sourceRepo", "sourceCommit"],
+      "required": [
+        "sourceRepo",
+        "sourceCommit"
+      ],
       "description": "Source traceability metadata for the specification.",
       "properties": {
         "sourceRepo": {
@@ -108,6 +120,85 @@
         "declaredAt": {
           "type": "string",
           "description": "RFC3339 declaration timestamp."
+        }
+      }
+    },
+    "hosting": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Hosting mode declaration. Defaults to embedded-route with routePath /w/<businessKey>. embedded-route opens zero new processes and zero new ports; any inline port declaration under it is a hard reject. standalone-service requires an IT operations approval id and a port disjoint from the protected core ports [8788, 8795, 8989, 4001] and all already-allocated ports. Formal counterpart: the hosting slices of mayf3/primitives#39 (merged at c3311d5f05a4b4fa9556db3aa7b96c58bbfcda28).",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "embedded-route",
+            "standalone-service"
+          ],
+          "description": "Defaults to embedded-route."
+        },
+        "routePath": {
+          "type": "string",
+          "pattern": "^/w/[a-z0-9][a-z0-9-]{0,63}$",
+          "description": "Must equal /w/<businessKey>."
+        },
+        "standalone": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Only legal when mode is standalone-service.",
+          "required": [
+            "port",
+            "itOpsApprovalId"
+          ],
+          "properties": {
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "itOpsApprovalId": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Repository placement. Defaults to base-subdir at projects/<businessKey>. external-repo requires the external repository address and the full 40-hex commit it is pinned to.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "base-subdir",
+            "external-repo"
+          ],
+          "description": "Defaults to base-subdir."
+        },
+        "subdir": {
+          "type": "string",
+          "pattern": "^projects/[a-z0-9][a-z0-9-]{0,63}$",
+          "description": "Fixed to projects/<businessKey>."
+        },
+        "externalRepo": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Only legal when mode is external-repo.",
+          "required": [
+            "repoUrl",
+            "commitSha"
+          ],
+          "properties": {
+            "repoUrl": {
+              "type": "string",
+              "minLength": 1
+            },
+            "commitSha": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            }
+          }
         }
       }
     }
