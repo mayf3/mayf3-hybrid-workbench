@@ -1,0 +1,29 @@
+{
+  "domainId": "cdb96dbf-8560-461a-a769-7afb8e438628",
+  "domainOwnerAgentId": "dc702687-6515-4a2a-91ae-e572a9bbd766",
+  "businessKey": "workflow-ops",
+  "title": "Workflow Ops 总控工作台",
+  "slots": [
+    { "type": "view", "key": "workflow-ops-four-lanes", "title": "四泳道只读总控视图" },
+    { "type": "card", "key": "workflow-ops-provisioner-card", "title": "workbench-provisioner 声明式规格" },
+    { "type": "card", "key": "workflow-ops-deployment-manifest-card", "title": "部署清单引用" }
+  ],
+  "artifactExchange": {
+    "mode": "reference-only",
+    "maxControlPlaneBytes": 4096,
+    "inlineBodyAllowed": false
+  },
+  "hosting": {
+    "mode": "embedded-route",
+    "routePath": "/w/workflow-ops"
+  },
+  "placement": {
+    "mode": "base-subdir",
+    "subdir": "projects/workflow-ops"
+  },
+  "provenance": {
+    "sourceRepo": "mayf3/mayf3-hybrid-workbench",
+    "sourceCommit": "b7c7863b4450319748510a01aa706be4bcb23d9d",
+    "declaredAt": "2026-12-11T05:30:00.000Z"
+  }
+}
