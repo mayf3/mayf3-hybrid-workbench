@@ -1,0 +1,37 @@
+{
+  "routeEntry": {
+    "authentication_required": false,
+    "expected_status": 200,
+    "lifecycle": "ACTIVE",
+    "path": "/w/workflow-ops",
+    "public": false,
+    "resource_id": "route:workbench-workflow-ops",
+    "target_host": "127.0.0.1",
+    "target_port": 80,
+    "target_service": "service:workbench-workflow-ops"
+  },
+  "serviceEntry": {
+    "authoritative_for": [
+      "workflow-ops"
+    ],
+    "backup_policy": "",
+    "criticality": "P2",
+    "datastore_ids": [],
+    "dependency_service_ids": [],
+    "deployment_manifest": "mayf3/mayf3-hybrid-workbench@b7c7863b4450319748510a01aa706be4bcb23d9d:projects/workflow-ops",
+    "deployment_method": "static-files",
+    "environment": "PRODUCTION",
+    "healthcheck": "/w/workflow-ops",
+    "lifecycle": "ACTIVE",
+    "must_run_24x7": false,
+    "name": "workflow-ops workbench — Workflow Ops 总控工作台",
+    "nginx_routes": [
+      "/w/workflow-ops"
+    ],
+    "owner": "dc702687-6515-4a2a-91ae-e572a9bbd766",
+    "ports": [],
+    "recovery_runbook": "",
+    "resource_id": "service:workbench-workflow-ops",
+    "secret_reference_ids": []
+  }
+}

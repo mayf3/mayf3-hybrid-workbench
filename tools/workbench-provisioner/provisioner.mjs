@@ -46,7 +46,7 @@ const SPEC_FIELDS = Object.freeze([
   "placement",
 ]);
 
-const DOMAIN_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const DOMAIN_ID_PATTERN = /^(?:[a-z0-9][a-z0-9-]{0,63}|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/;
 const FULL_COMMIT_PATTERN = /^[0-9a-f]{40}$/;
 
 export class WorkbenchProvisionError extends Error {
@@ -572,6 +572,7 @@ export function buildItOpsRegistryFragments(result) {
     healthcheck: m.hosting.routePath,
     backup_policy: "",
     recovery_runbook: "",
+    deployment_manifest: `${m.provenance.sourceRepo}@${m.provenance.sourceCommit}:${m.placement.directory}`,
     authoritative_for: [String(m.businessKey)],
   };
   const routeEntry = {

@@ -40,6 +40,19 @@ test("schema and blog fixture are present and the fixture validates", () => {
   assert.equal(normalized.slots.every((slot) => slot.type === "card" || slot.type === "view"), true);
 });
 
+test("positive: UUID domain and owner identifiers are accepted and remain bound", () => {
+  const spec = cloneSpec({
+    domainId: "cdb96dbf-8560-461a-a769-7afb8e438628",
+    domainOwnerAgentId: "dc702687-6515-4a2a-91ae-e572a9bbd766",
+  });
+  const result = createWorkbenchProvisioner().provisionWorkbench(spec);
+  assert.equal(result.workbenchId, "wb-cdb96dbf-8560-461a-a769-7afb8e438628");
+  assert.deepEqual(result.manifest.ownerBinding, {
+    domainId: "cdb96dbf-8560-461a-a769-7afb8e438628",
+    domainOwnerAgentId: "dc702687-6515-4a2a-91ae-e572a9bbd766",
+  });
+});
+
 test("positive: first provisioning of the blog domain produces a valid manifest with reference-only exchange", () => {
   const provisioner = createWorkbenchProvisioner();
   const result = provisioner.provisionWorkbench(blogSpec);
@@ -218,6 +231,7 @@ test("hosting: embedded-route + base-subdir emits a projects manifest with zero 
   assert.equal(fragments.serviceEntry.ports.length, 0);
   assert.equal(fragments.serviceEntry.environment, "PRODUCTION");
   assert.equal(fragments.serviceEntry.owner, "8b44befd");
+  assert.equal(fragments.serviceEntry.deployment_manifest, "mayf3/mayf3-hybrid-workbench@874861c1afd102c9d459ee48b6549661c4abdf98:projects/blog-publishing");
   assert.match(fragments.routeEntry.resource_id, /^route:/);
   assert.equal(fragments.routeEntry.path, "/w/blog-publishing");
   assert.equal(typeof fragments.routeEntry.target_port, "number");

@@ -1,0 +1,38 @@
+{
+  "artifactExchange": {
+    "inlineBodyAllowed": false,
+    "maxControlPlaneBytes": 4096,
+    "mode": "reference-only"
+  },
+  "businessKey": "workflow-ops",
+  "directory": "projects/workflow-ops",
+  "domainId": "cdb96dbf-8560-461a-a769-7afb8e438628",
+  "hosting": {
+    "mode": "embedded-route"
+  },
+  "kernel": {
+    "crossZoneArtifactExchange": "read-only-reference",
+    "failClosed": true,
+    "inlineBodyAllowed": false,
+    "maxControlPlaneBytes": 4096,
+    "schemaVersion": "workbench-kernel-v1",
+    "singleDomainOwnerBinding": true
+  },
+  "manifestSha256": "c004963cf192867001d46785e0e2370b418e8baa8a290f54688cdaad40b02fc1",
+  "ownerBinding": {
+    "domainId": "cdb96dbf-8560-461a-a769-7afb8e438628",
+    "domainOwnerAgentId": "dc702687-6515-4a2a-91ae-e572a9bbd766"
+  },
+  "placement": {
+    "mode": "base-subdir"
+  },
+  "provenance": {
+    "declaredAt": "2026-12-11T05:30:00.000Z",
+    "sourceCommit": "b7c7863b4450319748510a01aa706be4bcb23d9d",
+    "sourceRepo": "mayf3/mayf3-hybrid-workbench"
+  },
+  "routePath": "/w/workflow-ops",
+  "schemaVersion": "workbench-project-manifest-v1",
+  "title": "Workflow Ops 总控工作台",
+  "workbenchId": "wb-cdb96dbf-8560-461a-a769-7afb8e438628"
+}
