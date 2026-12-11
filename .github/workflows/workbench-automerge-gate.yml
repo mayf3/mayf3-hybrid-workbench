@@ -1,0 +1,121 @@
+name: workbench-automerge-gate
+
+# Anti-cheat merge gate for mayf3/mayf3-hybrid-workbench.
+#
+# Threat model: a delivered workbench PR must not be able to rewrite CI in
+# order to become mergeable. The only bootstrap exemption is the initial
+# addition of THIS workflow file while it does not yet exist on the base
+# branch; once the base contains it, any .github/workflows/** change fails.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workbench-automerge-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout pull request merge commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Anti self-modification path gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha }}"
+          git fetch --no-tags origin "$base"
+          mapfile -t changed < <(git diff --name-only "$base"...HEAD)
+          gate_path=".github/workflows/workbench-automerge-gate.yml"
+          failed=0
+          for f in "${changed[@]}"; do
+            # Bootstrap exemption: only the first landing of this exact file,
+            # and only while the base branch does not already contain it.
+            if [[ "$f" == "$gate_path" ]] && ! git cat-file -e "$base:$f" 2>/dev/null; then
+              echo "BOOTSTRAP_ALLOW: $f"
+              continue
+            fi
+            if [[ "$f" == .github/workflows/* ]]; then
+              echo "FORBIDDEN_PATH: $f (CI definitions are not patchable by PR)"
+              failed=1
+              continue
+            fi
+            echo "ALLOWED_PATH: $f"
+          done
+          if [[ "$failed" -ne 0 ]]; then
+            echo "ANTI_SELF_MODIFICATION_GATE=FAILED" >&2
+            exit 1
+          fi
+          echo "ANTI_SELF_MODIFICATION_GATE=PASSED (${#changed[@]} changed files)"
+
+      - name: Embedded hosting and dangling-placeholder gate
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+          import sys
+
+          errors = []
+          specs = sorted(glob.glob("projects/*/workbench.spec.json"))
+          for path in specs:
+              raw = open(path, encoding="utf-8").read()
+              for token in ("f9b5682d", "8b44befc"):
+                  if token in raw:
+                      errors.append(f"{path}: dangling placeholder id {token}")
+              try:
+                  doc = json.loads(raw)
+              except json.JSONDecodeError as exc:
+                  errors.append(f"{path}: invalid JSON: {exc}")
+                  continue
+              hosting = doc.get("hosting") or {}
+              if hosting.get("mode") != "embedded-route":
+                  errors.append(
+                      f"{path}: hosting.mode must be 'embedded-route', got {hosting.get('mode')!r}")
+              if hosting.get("ports"):
+                  errors.append(f"{path}: embedded-route must not declare hosting.ports")
+              if "port" in hosting:
+                  errors.append(f"{path}: embedded-route must not declare hosting.port")
+              if "standalone" in hosting:
+                  errors.append(f"{path}: embedded-route must not declare hosting.standalone")
+              if doc.get("ports"):
+                  errors.append(f"{path}: workbench spec must not declare ports")
+          if errors:
+              print("EMBEDDED_HOSTING_GATE=FAILED", file=sys.stderr)
+              for error in errors:
+                  print(error, file=sys.stderr)
+              sys.exit(1)
+          print(f"EMBEDDED_HOSTING_GATE=PASSED ({len(specs)} spec files, no dangling placeholders)")
+          PY
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.1
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Repository verification suite
+        run: pnpm verify
+
+      - name: Workbench provisioner full tests
+        run: node --test tools/workbench-provisioner/provisioner.test.mjs
+
+      - name: Build
+        run: pnpm build
