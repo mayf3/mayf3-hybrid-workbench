@@ -1,0 +1,38 @@
+{
+  "artifactExchange": {
+    "inlineBodyAllowed": false,
+    "maxControlPlaneBytes": 4096,
+    "mode": "reference-only"
+  },
+  "businessKey": "blog-publishing",
+  "directory": "projects/blog-publishing",
+  "domainId": "f9b5682c",
+  "hosting": {
+    "mode": "embedded-route"
+  },
+  "kernel": {
+    "crossZoneArtifactExchange": "read-only-reference",
+    "failClosed": true,
+    "inlineBodyAllowed": false,
+    "maxControlPlaneBytes": 4096,
+    "schemaVersion": "workbench-kernel-v1",
+    "singleDomainOwnerBinding": true
+  },
+  "manifestSha256": "ebff465eb207c67f14d4cffc8ab228bed51d490ad776d8a1886e2974841940d0",
+  "ownerBinding": {
+    "domainId": "f9b5682c",
+    "domainOwnerAgentId": "8b44befd"
+  },
+  "placement": {
+    "mode": "base-subdir"
+  },
+  "provenance": {
+    "declaredAt": "2026-12-11T00:00:00.000Z",
+    "sourceCommit": "12ebeadb5aa04b9425b2eafb1e5e47e8918b4c06",
+    "sourceRepo": "mayf3/mayf3-hybrid-workbench"
+  },
+  "routePath": "/w/blog-publishing",
+  "schemaVersion": "workbench-project-manifest-v1",
+  "title": "博客发布工作台",
+  "workbenchId": "wb-f9b5682c"
+}
