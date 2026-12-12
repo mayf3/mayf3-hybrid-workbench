@@ -26,6 +26,10 @@ pnpm dev
 - [语义 Token](src/tokens.json) 与 [表面和光影](docs/SURFACE_LIGHTING_SYSTEM.md) 描述控件与表面的样式契约。
 - [Agent 产品组件](docs/AGENT_PRODUCT_COMPONENTS.md) 说明审批、任务、工具和交付的交互契约。
 
+React 目录是本工作台的本地副本，共享源码提供方为 `mayf3-visual-system`。
+两仓的 `@mayf3/ui-react@0.1.0` 标签不代表同一份制品；接入时按
+[源码身份说明](packages/react/README.md#workspace-usage)固定仓库、提交、路径和制品摘要。
+
 ```sh
 pnpm verify
 pnpm build:workbench
@@ -34,6 +38,14 @@ pnpm test:browser
 ```
 
 浏览器测试包含 axe-core、键盘、RTL、Reduced Motion、主题继承和 Chromium 截图对比。提交的像素基线生成于 macOS。其他平台首次运行可添加 `--update-snapshots` 生成当地基线，再运行常规比较。
+
+## 声明式工作台生成
+
+[`tools/workbench-provisioner`](tools/workbench-provisioner/README.md) 从
+`workbench.spec.json` 生成项目 manifest，并支持持久化复用和重新物化。
+登记片段需要独立指定并核对已提交 manifest 的制品坐标；规格的
+`provenance.sourceCommit` 不代表生成文件所在的提交。生成过程只写指定的本地目录，
+登记、业务接线与部署仍由消费项目完成。
 
 ## 设计参考与许可
 

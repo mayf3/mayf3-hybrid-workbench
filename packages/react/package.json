@@ -1,8 +1,13 @@
 {
   "name": "@mayf3/ui-react",
   "version": "0.1.0",
-  "private": false,
+  "private": true,
   "description": "Mayf3 expressive UI components built on React Aria Components",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mayf3/mayf3-hybrid-workbench.git",
+    "directory": "packages/react"
+  },
   "type": "module",
   "sideEffects": ["**/*.css"],
   "peerDependencies": {

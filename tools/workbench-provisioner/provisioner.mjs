@@ -518,11 +518,11 @@ export function createWorkbenchProvisioner({ occupiedPorts = [] } = {}) {
 // ---------------------------------------------------------------------------
 // Native IT operations registry output (declared-registry-v1).
 //
-// The fragments below merge directly into it-ops-control-plane's
-// inventory/declared/services.json and inventory/declared/routes.json and
-// pass scripts/ops_inventory/validate.py --strict with exit code 0: all
-// required fields are present, enum values match the declared schema, and
-// no cross-file reference array is left dangling.
+// The fragments below use it-ops-control-plane's declared-registry-v1
+// structure. The caller must supply the location of an already committed
+// project manifest. Spec provenance describes the generation input; it does
+// not establish where the generated artifact exists. Consumer validation and
+// registration remain separate from generation.
 // ---------------------------------------------------------------------------
 
 /** Build the projects/<businessKey> workbench manifest from a provisioning
@@ -547,12 +547,31 @@ export function buildProjectManifest(result) {
   };
 }
 
+/** Parse an explicit GitHub repository/commit/path artifact coordinate.
+ * This pure parser checks shape only. The CLI also checks the committed
+ * bytes in the supplied artifact checkout before writing registry fragments. */
+export function parseDeploymentManifestReference(reference) {
+  if (typeof reference !== "string" || reference.length === 0) {
+    fail("MISSING_DEPLOYMENT_MANIFEST", "registry fragments require an explicit committed deployment manifest; spec provenance is not an artifact location");
+  }
+  const match = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@([0-9a-f]{40}):(.+)$/.exec(reference);
+  if (!match) {
+    fail("INVALID_DEPLOYMENT_MANIFEST", "deployment manifest must be owner/repo@<full-40-hex-commit>:<project-manifest-path>");
+  }
+  return { repository: match[1], commit: match[2], path: match[3] };
+}
+
 /** Build the declared-registry-v1 service + route entries for a provisioned
  * workbench. embedded-route workbenches declare zero ports (static-files
  * behind the base reverse proxy); standalone workbenches declare their
- * bound port. No cross-file references are left dangling. */
-export function buildItOpsRegistryFragments(result) {
+ * bound port. deploymentManifest is a separately verified artifact reference,
+ * never inferred from the specification's sourceCommit. */
+export function buildItOpsRegistryFragments(result, { deploymentManifest } = {}) {
   const m = result.manifest;
+  const reference = parseDeploymentManifestReference(deploymentManifest);
+  if (reference.path !== `${m.placement.directory}/workbench.manifest.json`) {
+    fail("INVALID_DEPLOYMENT_MANIFEST", "deployment manifest must point to this workbench's committed workbench.manifest.json");
+  }
   const serviceId = `service:workbench-${m.businessKey}`;
   const standalone = m.hosting.mode === "standalone-service";
   const serviceEntry = {
@@ -572,7 +591,7 @@ export function buildItOpsRegistryFragments(result) {
     healthcheck: m.hosting.routePath,
     backup_policy: "",
     recovery_runbook: "",
-    deployment_manifest: `${m.provenance.sourceRepo}@${m.provenance.sourceCommit}:${m.placement.directory}`,
+    deployment_manifest: deploymentManifest,
     authoritative_for: [String(m.businessKey)],
   };
   const routeEntry = {
