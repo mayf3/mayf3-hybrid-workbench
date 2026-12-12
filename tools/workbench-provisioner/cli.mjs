@@ -143,9 +143,19 @@ function verifyCommittedManifest(reference, checkout, expectedBytes) {
   let origin;
   let committedBytes;
   try {
+    // -C changes directory but a calling Git hook can still select another
+    // repository or object store. Let Git discover the checkout's own .git
+    // directory or linked-worktree file for every read.
+    const env = { ...process.env };
+    for (const key of [
+      "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_IMPLICIT_WORK_TREE", "GIT_PREFIX",
+      "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_QUARANTINE_PATH",
+      "GIT_INDEX_FILE", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_REPLACE_REF_BASE",
+      "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT",
+    ]) delete env[key];
     const readGit = (...args) => execFileSync("git", [
       "--no-lazy-fetch", "--no-replace-objects", "-C", checkout, ...args,
-    ], { stdio: ["ignore", "pipe", "pipe"] });
+    ], { env, stdio: ["ignore", "pipe", "pipe"] });
     origin = readGit("remote", "get-url", "origin").toString("utf8").trim();
     const objectType = readGit("cat-file", "-t", source.commit).toString("utf8").trim();
     if (objectType !== "commit") {

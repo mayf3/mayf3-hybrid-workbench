@@ -50,7 +50,9 @@ explicit revision is a commit object before reading its file. Tree, blob and
 tag objects are rejected. Before writing either output file or a new registry
 binding, the CLI checks the repository name and compares the raw committed
 blob with the exact bytes it will write. It ignores working-tree edits and
-local replacement refs. Verification requires Git with `--no-lazy-fetch`
+local replacement refs. Git discovers the repository from `--artifact-checkout`,
+including linked worktrees. The CLI clears the caller's repository and object
+directory overrides for those Git reads. Verification requires Git with `--no-lazy-fetch`
 support. Missing objects in a partial clone cause rejection without a fetch.
 The origin check confirms the checkout's declared repository
 identity; it is not a signature or remote-publication check.
@@ -110,13 +112,21 @@ with exit 3 before writing. Retry with the same pin in a complete checkout.
 | `issue_iff`, `uniquePayload` | [provisioner.mjs](provisioner.mjs) parses the pin and checks the project path. The CLI checks normalized origin, commit type and blob at that commit and path. One emitted `deployment_manifest` identifies at most one byte sequence in a stable checkout. |
 | `retry` | Missing commits or blobs permit no new fragment. Rechecking the same pin with matching reads succeeds. Model `none` also covers generation without a pin. Existing files can remain. |
 
-The [CLI tests](provisioner.test.mjs) passed 35/35 on Node 26.7.0 and Git 2.50.1
+The [CLI tests](provisioner.test.mjs) passed 37/37 on Node 26.7.0 and Git 2.50.1
 with synthetic local repositories. The older CLI at `780a5e6` accepted the
 malformed blob. The current CLI rejected it, rejected identical bytes under
 a wrong repository or path, and recovered on the correct pin. Partial clones
 stayed incomplete. Reuse restored missing files with zero budget delta.
 
+For `issue_iff`, every `Checkout` read must describe the selected repository.
+At `312f07e`, inherited `GIT_DIR` and `GIT_WORK_TREE` let an empty, wrong
+checkout pass using the caller's origin and blob. The regression now rejects
+that selection both initially and on reuse. It also rejects borrowed object
+directories with a matching origin. Selecting the complete checkout or its
+linked worktree succeeds even under the empty repository's environment.
+
 Only Lean `Std` is imported. The file prints each theorem's axioms. The proof
-assumes a parsed pin, stable local Git reads and faithful byte comparison.
+assumes a parsed pin, stable and correctly resolved Git reads, and faithful
+byte comparison. Git discovery and the checkout's own configuration remain trusted.
 It does not verify Node, Git, filesystem atomicity, remote publication or
 business acceptance. CI runs the Node suite. The Lean check is local.

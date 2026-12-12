@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import process from "node:process";
@@ -409,8 +409,14 @@ const MANIFEST = `${PROJECT}/workbench.manifest.json`;
 const FRAGMENTS = `${PROJECT}/itops-fragments.json`;
 const REPOSITORY = "mayf3/workbench-fixture";
 
-function runCli(args, spec = SPEC) {
-  return spawnSync(process.execPath, [CLI, spec, ...args], { encoding: "utf8" });
+// Fixture setup must never inherit a calling hook's repository or object store.
+const fixtureEnv = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_"))),
+  GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull, GIT_ALLOW_PROTOCOL: "file",
+};
+
+function runCli(args, spec = SPEC, context = {}) {
+  return spawnSync(process.execPath, [CLI, spec, ...args], { encoding: "utf8", env: { ...fixtureEnv, ...context } });
 }
 
 function successfulCli(args, spec) {
@@ -420,7 +426,7 @@ function successfulCli(args, spec) {
 }
 
 function git(checkout, args) {
-  const run = spawnSync("git", ["-C", checkout, ...args], { encoding: "utf8" });
+  const run = spawnSync("git", ["-C", checkout, ...args], { encoding: "utf8", env: fixtureEnv });
   assert.equal(run.status, 0, run.stderr);
   return run.stdout.trim();
 }
@@ -643,6 +649,67 @@ test("identical bytes cannot compensate for a wrong repository or project path",
   }
 });
 
+test("the explicit artifact checkout wins over a caller's Git directory, including linked worktrees", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-checkout-"));
+  try {
+    const { checkout, coordinate, artifactCommit } = artifactFixture(root);
+    const other = path.join(root, "other");
+    git(root, ["init", "--quiet", other]);
+    git(other, ["remote", "add", "origin", "other/empty"]);
+    const state = path.join(root, "state");
+    const output = path.join(root, "output");
+    const run = (selected, context) => runCli(["--state-dir", state, "--projects-dir", output,
+      "--deployment-manifest", coordinate, "--artifact-checkout", selected], SPEC, context);
+    const caller = (dir) => ({ GIT_DIR: path.join(dir, ".git"), GIT_WORK_TREE: dir });
+    for (const context of [{}, caller(checkout), { GIT_COMMON_DIR: path.join(checkout, ".git") }]) {
+      const rejected = run(other, context);
+      assert.equal(rejected.status, 3, rejected.stderr);
+      assert.match(rejected.stderr, /ARTIFACT_SOURCE_UNAVAILABLE|ARTIFACT_REPOSITORY_MISMATCH/);
+      assert.equal(existsSync(output), false);
+      assert.equal(existsSync(state), false);
+    }
+    const recovered = run(checkout, caller(other));
+    assert.equal(recovered.status, 0, recovered.stderr);
+    assert.equal(JSON.parse(recovered.stdout).itOpsFragmentsWritten, true);
+    const registry = path.join(state, "workbench-registry.json");
+    const binding = readFileSync(registry);
+    rmSync(path.join(output, FRAGMENTS));
+    assert.equal(run(other, caller(checkout)).status, 3);
+    assert.equal(existsSync(path.join(output, FRAGMENTS)), false);
+    assert.deepEqual(readFileSync(registry), binding);
+
+    const linked = path.join(root, "linked");
+    git(checkout, ["worktree", "add", "--quiet", "--detach", linked, artifactCommit]);
+    const reused = run(linked, caller(other));
+    assert.equal(reused.status, 0, reused.stderr);
+    assert.equal(JSON.parse(reused.stdout).budgetDelta, 0);
+    assert.equal(JSON.parse(readFileSync(path.join(output, FRAGMENTS), "utf8")).serviceEntry.deployment_manifest, coordinate);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a matching origin cannot borrow missing objects from the caller's Git environment", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-objects-"));
+  try {
+    const { checkout, coordinate } = artifactFixture(root);
+    const empty = path.join(root, "empty");
+    git(root, ["init", "--quiet", empty]);
+    git(empty, ["remote", "add", "origin", REPOSITORY]);
+    const objects = path.join(checkout, ".git", "objects");
+    const output = path.join(root, "output");
+    for (const context of [{}, { GIT_OBJECT_DIRECTORY: objects }, { GIT_ALTERNATE_OBJECT_DIRECTORIES: objects }]) {
+      const run = runCli(["--projects-dir", output, "--deployment-manifest", coordinate,
+        "--artifact-checkout", empty], SPEC, context);
+      assert.equal(run.status, 3, run.stderr);
+      assert.match(run.stderr, /ARTIFACT_SOURCE_UNAVAILABLE/);
+      assert.equal(existsSync(output), false);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("missing blobs and commits stay missing even with a local promisor remote", () => {
   const root = mkdtempSync(path.join(tmpdir(), "wb-offline-"));
   try {
@@ -657,7 +724,8 @@ test("missing blobs and commits stay missing even with a local promisor remote",
     const output = path.join(root, "output");
     const state = path.join(root, "state");
     const args = ["--state-dir", state, "--projects-dir", output, "--artifact-checkout", partial, "--deployment-manifest"];
-    const missing = (oid) => spawnSync("git", ["--no-lazy-fetch", "-C", partial, "cat-file", "-e", oid]).status === 1;
+    const missing = (oid) => spawnSync("git", ["--no-lazy-fetch", "-C", partial, "cat-file", "-e", oid],
+      { env: fixtureEnv }).status === 1;
     for (const [oid, reference] of [[blob, coordinate], [later, `${REPOSITORY}@${later}:${MANIFEST}`]]) {
       assert.ok(missing(oid));
       const run = runCli([...args, reference]);
