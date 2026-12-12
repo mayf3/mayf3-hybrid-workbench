@@ -84,13 +84,39 @@ that previously relied on the generated, unverified location.
 
 ## Verification
 
+From the repository root with Git, Node and an existing Lean 4.19.0 toolchain,
+run the local checks without installing packages.
+
 ```sh
-node --test tools/workbench-provisioner/provisioner.test.mjs
+elan run leanprover/lean4:v4.19.0 lean tools/workbench-provisioner/Manifest.lean
+GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL=file \
+  node --test tools/workbench-provisioner/provisioner.test.mjs
 ```
 
-The existing CI entry runs this file. Tests cover first and repeat provisioning,
-delayed or repeated materialization, unchanged registry identity, and real
-local Git fixtures for matching, missing and differing committed artifacts,
-plus rejection of a tree object where a commit is required.
-They create temporary repositories only; no network, registration or deployment
-is performed.
+### Decision to write a registry fragment
+
+This checks the existing two-stage contract at `e9a26c76cdc62cd29ff0f2636543114b301ad9b9`.
+The consumer selects the artifact after review and retains the registration
+decision. The CLI rechecks the agent's supplied coordinate on every request
+for fragments, including reuse.
+Neither a saved workbench ID nor matching bytes establish a person's preference
+or authorization. A missing object leaves its content unknown. The CLI rejects
+with exit 3 before writing. Retry with the same pin in a complete checkout.
+
+| [Lean model](Manifest.lean) in `Workbench.Manifest` | Implementation and evidence |
+|---|---|
+| `collision`, `noTextPolicy` | The single-unit view replaces a failed decode with U+FFFD. Both `EF BF BD` and truncated `F0 9F 92` give the same character and length. Node checks decoded equality on the full generated JSON. |
+| `same_iff`, `rejectsSplice` | Induction establishes exact list equality. The substitution fails with any shared prefix and suffix. In [cli.mjs](cli.mjs), `verifyCommittedManifest` compares the raw Git blob with the buffer `writeProjectArtifacts` writes. |
+| `issue_iff`, `uniquePayload` | [provisioner.mjs](provisioner.mjs) parses the pin and checks the project path. The CLI checks normalized origin, commit type and blob at that commit and path. One emitted `deployment_manifest` identifies at most one byte sequence in a stable checkout. |
+| `retry` | Missing commits or blobs permit no new fragment. Rechecking the same pin with matching reads succeeds. Model `none` also covers generation without a pin. Existing files can remain. |
+
+The [CLI tests](provisioner.test.mjs) passed 35/35 on Node 26.7.0 and Git 2.50.1
+with synthetic local repositories. The older CLI at `780a5e6` accepted the
+malformed blob. The current CLI rejected it, rejected identical bytes under
+a wrong repository or path, and recovered on the correct pin. Partial clones
+stayed incomplete. Reuse restored missing files with zero budget delta.
+
+Only Lean `Std` is imported. The file prints each theorem's axioms. The proof
+assumes a parsed pin, stable local Git reads and faithful byte comparison.
+It does not verify Node, Git, filesystem atomicity, remote publication or
+business acceptance. CI runs the Node suite. The Lean check is local.

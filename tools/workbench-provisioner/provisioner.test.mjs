@@ -617,6 +617,32 @@ test("a literal U+FFFD must match its committed bytes, including on retry", () =
   }
 });
 
+test("identical bytes cannot compensate for a wrong repository or project path", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-coordinate-"));
+  try {
+    const { checkout } = artifactFixture(root);
+    const copy = `${PROJECT}/copy.json`;
+    writeFileSync(path.join(checkout, copy), readFileSync(path.join(checkout, MANIFEST)));
+    const revision = commit(checkout);
+    const output = path.join(root, "output");
+    const args = ["--projects-dir", output, "--artifact-checkout", checkout, "--deployment-manifest"];
+    for (const [ref, error] of [
+      [`other/workbench@${revision}:${MANIFEST}`, /ARTIFACT_REPOSITORY_MISMATCH/],
+      [`${REPOSITORY}@${revision}:${copy}`, /INVALID_DEPLOYMENT_MANIFEST/],
+    ]) {
+      const run = runCli([...args, ref]);
+      assert.equal(run.status, 3);
+      assert.match(run.stderr, error);
+      assert.equal(existsSync(output), false);
+    }
+    const exact = `${REPOSITORY}@${revision}:${MANIFEST}`;
+    assert.equal(successfulCli([...args, exact]).itOpsFragmentsWritten, true);
+    assert.equal(JSON.parse(readFileSync(path.join(output, FRAGMENTS), "utf8")).serviceEntry.deployment_manifest, exact);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("missing blobs and commits stay missing even with a local promisor remote", () => {
   const root = mkdtempSync(path.join(tmpdir(), "wb-offline-"));
   try {
@@ -641,6 +667,11 @@ test("missing blobs and commits stay missing even with a local promisor remote",
       assert.equal(existsSync(output), false);
       assert.equal(existsSync(path.join(state, "workbench-registry.json")), false);
     }
+    // Retry the same pin against the complete local checkout without filling the partial one.
+    const recovered = successfulCli(["--state-dir", state, "--projects-dir", output,
+      "--artifact-checkout", checkout, "--deployment-manifest", coordinate]);
+    assert.equal(recovered.itOpsFragmentsWritten, true);
+    assert.ok(missing(blob));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
