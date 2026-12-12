@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { Buffer } from "node:buffer";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import process from "node:process";
@@ -218,6 +219,17 @@ function hostingSpec() {
   });
 }
 
+function fragmentOptions(result) {
+  // A coordinate fixture for the pure builder. The CLI tests below the
+  // package boundary verify actual committed bytes in a local Git checkout.
+  return { deploymentManifest: `mayf3/workbench-fixture@${"1".repeat(40)}:${result.manifest.placement.directory}/workbench.manifest.json` };
+}
+
+test("itops fragments: spec provenance is not an implicit deployment artifact coordinate", () => {
+  const result = createWorkbenchProvisioner().provisionWorkbench(hostingSpec());
+  expectReject(() => buildItOpsRegistryFragments(result), "MISSING_DEPLOYMENT_MANIFEST");
+});
+
 test("hosting: embedded-route + base-subdir emits a projects manifest with zero new ports and valid IT fragments", () => {
   const provisioner = createWorkbenchProvisioner();
   const result = provisioner.provisionWorkbench(hostingSpec());
@@ -226,12 +238,12 @@ test("hosting: embedded-route + base-subdir emits a projects manifest with zero 
   assert.equal(result.manifest.hosting.port, undefined);
   assert.equal(result.manifest.placement.mode, "base-subdir");
   assert.equal(result.manifest.placement.directory, "projects/blog-publishing");
-  const fragments = buildItOpsRegistryFragments(result);
+  const fragments = buildItOpsRegistryFragments(result, fragmentOptions(result));
   assert.match(fragments.serviceEntry.resource_id, /^service:/);
   assert.equal(fragments.serviceEntry.ports.length, 0);
   assert.equal(fragments.serviceEntry.environment, "PRODUCTION");
   assert.equal(fragments.serviceEntry.owner, "8b44befd");
-  assert.equal(fragments.serviceEntry.deployment_manifest, "mayf3/mayf3-hybrid-workbench@874861c1afd102c9d459ee48b6549661c4abdf98:projects/blog-publishing");
+  assert.equal(fragments.serviceEntry.deployment_manifest, fragmentOptions(result).deploymentManifest);
   assert.match(fragments.routeEntry.resource_id, /^route:/);
   assert.equal(fragments.routeEntry.path, "/w/blog-publishing");
   assert.equal(typeof fragments.routeEntry.target_port, "number");
@@ -252,7 +264,7 @@ test("hosting: standalone-service with IT approval and a free port allocates the
   const result = provisioner.provisionWorkbench(spec);
   assert.equal(result.manifest.hosting.mode, "standalone-service");
   assert.equal(result.manifest.hosting.port, 9021);
-  const fragments = buildItOpsRegistryFragments(result);
+  const fragments = buildItOpsRegistryFragments(result, fragmentOptions(result));
   assert.deepEqual(fragments.serviceEntry.ports, ["9021"]);
   assert.equal(fragments.routeEntry.target_port, 9021);
 });
@@ -386,4 +398,370 @@ test("itops fragments: the committed blog-publishing sample satisfies the declar
   assert.equal(fragments.serviceEntry.must_run_24x7, false);
   assert.equal(fragments.routeEntry.target_service, fragments.serviceEntry.resource_id);
   assert.equal(fragments.serviceEntry.healthcheck, fragments.routeEntry.path);
+});
+
+
+// CLI materialization and artifact-coordinate regressions.
+const CLI = path.join(TOOL_DIR, "cli.mjs");
+const SPEC = path.join(TOOL_DIR, "fixtures/blog-domain.spec.json");
+const PROJECT = "projects/blog-publishing-workbench";
+const MANIFEST = `${PROJECT}/workbench.manifest.json`;
+const FRAGMENTS = `${PROJECT}/itops-fragments.json`;
+const REPOSITORY = "mayf3/workbench-fixture";
+
+// Fixture setup must never inherit a calling hook's repository or object store.
+const fixtureEnv = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_"))),
+  GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull, GIT_ALLOW_PROTOCOL: "file",
+};
+
+function runCli(args, spec = SPEC, context = {}) {
+  return spawnSync(process.execPath, [CLI, spec, ...args], { encoding: "utf8", env: { ...fixtureEnv, ...context } });
+}
+
+function successfulCli(args, spec) {
+  const run = runCli(args, spec);
+  assert.equal(run.status, 0, run.stderr);
+  return JSON.parse(run.stdout);
+}
+
+function git(checkout, args) {
+  const run = spawnSync("git", ["-C", checkout, ...args], { encoding: "utf8", env: fixtureEnv });
+  assert.equal(run.status, 0, run.stderr);
+  return run.stdout.trim();
+}
+
+function commit(checkout) {
+  git(checkout, ["add", "."]);
+  git(checkout, ["-c", "user.name=Workbench fixture", "-c", "user.email=fixture@localhost", "commit", "--quiet", "-m", "Local artifact fixture"]);
+  return git(checkout, ["rev-parse", "HEAD"]);
+}
+
+function artifactFixture(root, spec) {
+  const checkout = path.join(root, "artifact-checkout");
+  mkdirSync(checkout);
+  git(checkout, ["init", "--quiet"]);
+  git(checkout, ["remote", "add", "origin", `https://github.com/${REPOSITORY}.git`]);
+  writeFileSync(path.join(checkout, "README.md"), "Local test fixture; no network or deployment.\n");
+  const beforeArtifact = commit(checkout);
+  successfulCli(["--projects-dir", checkout], spec);
+  const artifactCommit = commit(checkout);
+  return {
+    checkout,
+    beforeArtifact,
+    artifactCommit,
+    coordinate: `${REPOSITORY}@${artifactCommit}:${MANIFEST}`,
+  };
+}
+
+test("persistent reuse materializes a later output directory and restores missing manifest bytes", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-materialize-"));
+  try {
+    const state = path.join(root, "state");
+    const output = path.join(root, "output");
+    const first = successfulCli(["--state-dir", state]);
+    const registryFile = path.join(state, "workbench-registry.json");
+    const registryBytes = readFileSync(registryFile, "utf8");
+    const second = successfulCli(["--state-dir", state, "--projects-dir", output]);
+    assert.equal(second.workbenchId, first.workbenchId);
+    assert.equal(second.manifestSha256, first.manifestSha256);
+    assert.equal(second.budgetDelta, 0);
+    assert.equal(second.reused, true);
+    assert.equal(second.itOpsFragmentsWritten, false);
+    const bytes = readFileSync(path.join(output, MANIFEST), "utf8");
+    assert.equal(existsSync(path.join(output, FRAGMENTS)), false);
+    rmSync(path.join(output, MANIFEST));
+    const third = successfulCli(["--state-dir", state, "--projects-dir", output]);
+    assert.equal(third.budgetDelta, 0);
+    assert.equal(readFileSync(path.join(output, MANIFEST), "utf8"), bytes);
+    assert.equal(readFileSync(registryFile, "utf8"), registryBytes);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("registry fragments use verified committed artifact bytes and rematerialize on reuse", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-artifact-"));
+  try {
+    const fixture = artifactFixture(root);
+    const output = path.join(root, "output");
+    const state = path.join(root, "state");
+    const args = ["--state-dir", state, "--projects-dir", output,
+      "--deployment-manifest", fixture.coordinate, "--artifact-checkout", fixture.checkout];
+    const first = successfulCli(args);
+    assert.equal(first.itOpsFragmentsWritten, true);
+    const manifestBytes = readFileSync(path.join(output, MANIFEST), "utf8");
+    const fragmentBytes = readFileSync(path.join(output, FRAGMENTS), "utf8");
+    const fragments = JSON.parse(fragmentBytes);
+    assert.equal(fragments.serviceEntry.deployment_manifest, fixture.coordinate);
+    assert.notEqual(fixture.artifactCommit, first.manifest.provenance.sourceCommit);
+    // Read the pinned Git object even if the checkout has unrelated local edits.
+    writeFileSync(path.join(fixture.checkout, MANIFEST), "uncommitted local edit\n");
+    rmSync(path.join(output, MANIFEST));
+    rmSync(path.join(output, FRAGMENTS));
+    const second = successfulCli(args);
+    assert.equal(second.workbenchId, first.workbenchId);
+    assert.equal(second.manifestSha256, first.manifestSha256);
+    assert.equal(second.budgetDelta, 0);
+    assert.equal(second.itOpsFragmentsWritten, true);
+    assert.equal(readFileSync(path.join(output, MANIFEST), "utf8"), manifestBytes);
+    assert.equal(readFileSync(path.join(output, FRAGMENTS), "utf8"), fragmentBytes);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a commit without the generated path cannot produce fragments or persist a new binding", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-missing-artifact-"));
+  try {
+    const fixture = artifactFixture(root);
+    const output = path.join(root, "output");
+    const state = path.join(root, "state");
+    const run = runCli(["--state-dir", state, "--projects-dir", output,
+      "--deployment-manifest", `${REPOSITORY}@${fixture.beforeArtifact}:${MANIFEST}`,
+      "--artifact-checkout", fixture.checkout]);
+    assert.equal(run.status, 3);
+    assert.match(run.stderr, /ARTIFACT_SOURCE_UNAVAILABLE/);
+    assert.equal(existsSync(output), false);
+    assert.equal(existsSync(path.join(state, "workbench-registry.json")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a tree coordinate is rejected without producing output or a new binding", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-tree-coordinate-"));
+  try {
+    const fixture = artifactFixture(root);
+    const tree = git(fixture.checkout, ["rev-parse", `${fixture.artifactCommit}^{tree}`]);
+    const output = path.join(root, "output");
+    const state = path.join(root, "state");
+    const run = runCli(["--state-dir", state, "--projects-dir", output,
+      "--deployment-manifest", `${REPOSITORY}@${tree}:${MANIFEST}`,
+      "--artifact-checkout", fixture.checkout]);
+    assert.equal(run.status, 3);
+    assert.match(run.stderr, /ARTIFACT_REVISION_NOT_COMMIT/);
+    assert.equal(existsSync(output), false);
+    assert.equal(existsSync(path.join(state, "workbench-registry.json")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a committed manifest with different bytes cannot stand in for the generated artifact", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-different-artifact-"));
+  try {
+    const fixture = artifactFixture(root);
+    const manifest = JSON.parse(readFileSync(path.join(fixture.checkout, MANIFEST), "utf8"));
+    manifest.title = "Different workbench revision";
+    writeFileSync(path.join(fixture.checkout, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+    const differentCommit = commit(fixture.checkout);
+    const output = path.join(root, "output");
+    const args = ["--projects-dir", output,
+      "--deployment-manifest", `${REPOSITORY}@${differentCommit}:${MANIFEST}`,
+      "--artifact-checkout", fixture.checkout];
+    const run = runCli(args);
+    assert.equal(run.status, 3);
+    assert.match(run.stderr, /ARTIFACT_CONTENT_MISMATCH/);
+    assert.equal(existsSync(output), false);
+
+    // A local replacement ref must not change the meaning of the pinned commit.
+    git(fixture.checkout, ["replace", differentCommit, fixture.artifactCommit]);
+    const replaced = runCli(args);
+    assert.equal(replaced.status, 3);
+    assert.match(replaced.stderr, /ARTIFACT_CONTENT_MISMATCH/);
+    assert.equal(existsSync(output), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a literal U+FFFD must match its committed bytes, including on retry", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-utf8-"));
+  try {
+    const spec = path.join(root, "spec.json");
+    writeFileSync(spec, JSON.stringify(cloneSpec({ title: "Before \uFFFD after" })));
+    const { checkout, coordinate } = artifactFixture(root, spec);
+    const file = path.join(checkout, MANIFEST);
+    const expected = readFileSync(file);
+    const offset = expected.indexOf("\uFFFD");
+    assert.ok(offset >= 0);
+    // An incomplete four-byte sequence also decodes to one U+FFFD. Even the lengths match.
+    const changed = Buffer.from(expected);
+    changed.set([0xf0, 0x9f, 0x92], offset);
+    assert.notDeepEqual(changed, expected);
+    assert.equal(changed.toString("utf8"), expected.toString("utf8"));
+    writeFileSync(file, changed);
+    const different = `${REPOSITORY}@${commit(checkout)}:${MANIFEST}`;
+
+    const output = path.join(root, "output");
+    const state = path.join(root, "state");
+    const registry = path.join(state, "workbench-registry.json");
+    const args = ["--state-dir", state, "--projects-dir", output, "--artifact-checkout", checkout, "--deployment-manifest"];
+    const rejected = runCli([...args, different], spec);
+    assert.equal(rejected.status, 3, rejected.stderr);
+    assert.match(rejected.stderr, /ARTIFACT_CONTENT_MISMATCH/);
+    assert.equal(existsSync(output), false);
+    assert.equal(existsSync(registry), false);
+
+    // Recover with the exact pinned bytes even though HEAD still has invalid UTF-8.
+    const recovered = successfulCli([...args, coordinate], spec);
+    assert.equal(recovered.itOpsFragmentsWritten, true);
+    assert.deepEqual(readFileSync(path.join(output, MANIFEST)), expected);
+    const binding = readFileSync(registry);
+    const fragments = readFileSync(path.join(output, FRAGMENTS));
+    assert.equal(JSON.parse(fragments).serviceEntry.deployment_manifest, coordinate);
+    const retry = runCli([...args, different], spec);
+    assert.equal(retry.status, 3);
+    assert.match(retry.stderr, /ARTIFACT_CONTENT_MISMATCH/);
+    assert.deepEqual(readFileSync(registry), binding);
+    assert.deepEqual(readFileSync(path.join(output, MANIFEST)), expected);
+    assert.deepEqual(readFileSync(path.join(output, FRAGMENTS)), fragments);
+    assert.equal(successfulCli([...args, coordinate], spec).budgetDelta, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("identical bytes cannot compensate for a wrong repository or project path", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-coordinate-"));
+  try {
+    const { checkout } = artifactFixture(root);
+    const copy = `${PROJECT}/copy.json`;
+    writeFileSync(path.join(checkout, copy), readFileSync(path.join(checkout, MANIFEST)));
+    const revision = commit(checkout);
+    const output = path.join(root, "output");
+    const args = ["--projects-dir", output, "--artifact-checkout", checkout, "--deployment-manifest"];
+    for (const [ref, error] of [
+      [`other/workbench@${revision}:${MANIFEST}`, /ARTIFACT_REPOSITORY_MISMATCH/],
+      [`${REPOSITORY}@${revision}:${copy}`, /INVALID_DEPLOYMENT_MANIFEST/],
+    ]) {
+      const run = runCli([...args, ref]);
+      assert.equal(run.status, 3);
+      assert.match(run.stderr, error);
+      assert.equal(existsSync(output), false);
+    }
+    const exact = `${REPOSITORY}@${revision}:${MANIFEST}`;
+    assert.equal(successfulCli([...args, exact]).itOpsFragmentsWritten, true);
+    assert.equal(JSON.parse(readFileSync(path.join(output, FRAGMENTS), "utf8")).serviceEntry.deployment_manifest, exact);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the explicit artifact checkout wins over a caller's Git directory, including linked worktrees", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-checkout-"));
+  try {
+    const { checkout, coordinate, artifactCommit } = artifactFixture(root);
+    const other = path.join(root, "other");
+    git(root, ["init", "--quiet", other]);
+    git(other, ["remote", "add", "origin", "other/empty"]);
+    const state = path.join(root, "state");
+    const output = path.join(root, "output");
+    const run = (selected, context) => runCli(["--state-dir", state, "--projects-dir", output,
+      "--deployment-manifest", coordinate, "--artifact-checkout", selected], SPEC, context);
+    const caller = (dir) => ({ GIT_DIR: path.join(dir, ".git"), GIT_WORK_TREE: dir });
+    for (const context of [{}, caller(checkout), { GIT_COMMON_DIR: path.join(checkout, ".git") }]) {
+      const rejected = run(other, context);
+      assert.equal(rejected.status, 3, rejected.stderr);
+      assert.match(rejected.stderr, /ARTIFACT_SOURCE_UNAVAILABLE|ARTIFACT_REPOSITORY_MISMATCH/);
+      assert.equal(existsSync(output), false);
+      assert.equal(existsSync(state), false);
+    }
+    const recovered = run(checkout, caller(other));
+    assert.equal(recovered.status, 0, recovered.stderr);
+    assert.equal(JSON.parse(recovered.stdout).itOpsFragmentsWritten, true);
+    const registry = path.join(state, "workbench-registry.json");
+    const binding = readFileSync(registry);
+    rmSync(path.join(output, FRAGMENTS));
+    assert.equal(run(other, caller(checkout)).status, 3);
+    assert.equal(existsSync(path.join(output, FRAGMENTS)), false);
+    assert.deepEqual(readFileSync(registry), binding);
+
+    const linked = path.join(root, "linked");
+    git(checkout, ["worktree", "add", "--quiet", "--detach", linked, artifactCommit]);
+    const reused = run(linked, caller(other));
+    assert.equal(reused.status, 0, reused.stderr);
+    assert.equal(JSON.parse(reused.stdout).budgetDelta, 0);
+    assert.equal(JSON.parse(readFileSync(path.join(output, FRAGMENTS), "utf8")).serviceEntry.deployment_manifest, coordinate);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a matching origin cannot borrow missing objects from the caller's Git environment", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-objects-"));
+  try {
+    const { checkout, coordinate } = artifactFixture(root);
+    const empty = path.join(root, "empty");
+    git(root, ["init", "--quiet", empty]);
+    git(empty, ["remote", "add", "origin", REPOSITORY]);
+    const objects = path.join(checkout, ".git", "objects");
+    const output = path.join(root, "output");
+    for (const context of [{}, { GIT_OBJECT_DIRECTORY: objects }, { GIT_ALTERNATE_OBJECT_DIRECTORIES: objects }]) {
+      const run = runCli(["--projects-dir", output, "--deployment-manifest", coordinate,
+        "--artifact-checkout", empty], SPEC, context);
+      assert.equal(run.status, 3, run.stderr);
+      assert.match(run.stderr, /ARTIFACT_SOURCE_UNAVAILABLE/);
+      assert.equal(existsSync(output), false);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("missing blobs and commits stay missing even with a local promisor remote", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-offline-"));
+  try {
+    const { checkout, artifactCommit, coordinate } = artifactFixture(root);
+    const partial = path.join(root, "partial");
+    git(checkout, ["config", "uploadpack.allowFilter", "true"]);
+    git(root, ["clone", "--quiet", "--no-local", "--no-checkout", "--filter=blob:none", "--origin", "local", checkout, partial]);
+    git(partial, ["remote", "add", "origin", REPOSITORY]);
+    const blob = git(checkout, ["rev-parse", `${artifactCommit}:${MANIFEST}`]);
+    writeFileSync(path.join(checkout, "README.md"), "Later local revision\n");
+    const later = commit(checkout);
+    const output = path.join(root, "output");
+    const state = path.join(root, "state");
+    const args = ["--state-dir", state, "--projects-dir", output, "--artifact-checkout", partial, "--deployment-manifest"];
+    const missing = (oid) => spawnSync("git", ["--no-lazy-fetch", "-C", partial, "cat-file", "-e", oid],
+      { env: fixtureEnv }).status === 1;
+    for (const [oid, reference] of [[blob, coordinate], [later, `${REPOSITORY}@${later}:${MANIFEST}`]]) {
+      assert.ok(missing(oid));
+      const run = runCli([...args, reference]);
+      assert.equal(run.status, 3, run.stderr);
+      assert.match(run.stderr, /ARTIFACT_SOURCE_UNAVAILABLE/);
+      assert.ok(missing(oid));
+      assert.equal(existsSync(output), false);
+      assert.equal(existsSync(path.join(state, "workbench-registry.json")), false);
+    }
+    // Retry the same pin against the complete local checkout without filling the partial one.
+    const recovered = successfulCli(["--state-dir", state, "--projects-dir", output,
+      "--artifact-checkout", checkout, "--deployment-manifest", coordinate]);
+    assert.equal(recovered.itOpsFragmentsWritten, true);
+    assert.ok(missing(blob));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("persistent reuse refuses generator drift without rewriting the recorded binding", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-digest-drift-"));
+  try {
+    const state = path.join(root, "state");
+    const output = path.join(root, "output");
+    successfulCli(["--state-dir", state]);
+    const registryFile = path.join(state, "workbench-registry.json");
+    const registry = JSON.parse(readFileSync(registryFile, "utf8"));
+    registry.workbenches.f9b5682c.manifestSha256 = "0".repeat(64);
+    const registryBytes = `${JSON.stringify(registry, null, 2)}\n`;
+    writeFileSync(registryFile, registryBytes);
+    const run = runCli(["--state-dir", state, "--projects-dir", output]);
+    assert.equal(run.status, 3);
+    assert.match(run.stderr, /WORKBENCH_MANIFEST_MISMATCH/);
+    assert.equal(readFileSync(registryFile, "utf8"), registryBytes);
+    assert.equal(existsSync(output), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
