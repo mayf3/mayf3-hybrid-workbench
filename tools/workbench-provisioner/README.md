@@ -47,11 +47,12 @@ node tools/workbench-provisioner/cli.mjs projects/workflow-ops/workbench.spec.js
 
 The CLI reads the local Git origin and checks with `git cat-file -t` that the
 explicit revision is a commit object before reading its file. Tree, blob and
-tag objects are rejected. It requires the repository name and the file bytes to match the
-generated manifest before writing either output file or a new registry
-binding. It reads Git objects rather than uncommitted working-tree edits and
-does not fetch missing objects. A missing path or different artifact is a
-rejection. The origin check confirms the checkout's declared repository
+tag objects are rejected. Before writing either output file or a new registry
+binding, the CLI checks the repository name and compares the raw committed
+blob with the exact bytes it will write. It ignores working-tree edits and
+local replacement refs. Verification requires Git with `--no-lazy-fetch`
+support. Missing objects in a partial clone cause rejection without a fetch.
+The origin check confirms the checkout's declared repository
 identity; it is not a signature or remote-publication check.
 
 On success it also writes `projects/<businessKey>/itops-fragments.json` and

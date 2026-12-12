@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -408,12 +409,12 @@ const MANIFEST = `${PROJECT}/workbench.manifest.json`;
 const FRAGMENTS = `${PROJECT}/itops-fragments.json`;
 const REPOSITORY = "mayf3/workbench-fixture";
 
-function runCli(args) {
-  return spawnSync(process.execPath, [CLI, SPEC, ...args], { encoding: "utf8" });
+function runCli(args, spec = SPEC) {
+  return spawnSync(process.execPath, [CLI, spec, ...args], { encoding: "utf8" });
 }
 
-function successfulCli(args) {
-  const run = runCli(args);
+function successfulCli(args, spec) {
+  const run = runCli(args, spec);
   assert.equal(run.status, 0, run.stderr);
   return JSON.parse(run.stdout);
 }
@@ -430,14 +431,14 @@ function commit(checkout) {
   return git(checkout, ["rev-parse", "HEAD"]);
 }
 
-function artifactFixture(root) {
+function artifactFixture(root, spec) {
   const checkout = path.join(root, "artifact-checkout");
   mkdirSync(checkout);
   git(checkout, ["init", "--quiet"]);
   git(checkout, ["remote", "add", "origin", `https://github.com/${REPOSITORY}.git`]);
   writeFileSync(path.join(checkout, "README.md"), "Local test fixture; no network or deployment.\n");
   const beforeArtifact = commit(checkout);
-  successfulCli(["--projects-dir", checkout]);
+  successfulCli(["--projects-dir", checkout], spec);
   const artifactCommit = commit(checkout);
   return {
     checkout,
@@ -550,12 +551,96 @@ test("a committed manifest with different bytes cannot stand in for the generate
     writeFileSync(path.join(fixture.checkout, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
     const differentCommit = commit(fixture.checkout);
     const output = path.join(root, "output");
-    const run = runCli(["--projects-dir", output,
+    const args = ["--projects-dir", output,
       "--deployment-manifest", `${REPOSITORY}@${differentCommit}:${MANIFEST}`,
-      "--artifact-checkout", fixture.checkout]);
+      "--artifact-checkout", fixture.checkout];
+    const run = runCli(args);
     assert.equal(run.status, 3);
     assert.match(run.stderr, /ARTIFACT_CONTENT_MISMATCH/);
     assert.equal(existsSync(output), false);
+
+    // A local replacement ref must not change the meaning of the pinned commit.
+    git(fixture.checkout, ["replace", differentCommit, fixture.artifactCommit]);
+    const replaced = runCli(args);
+    assert.equal(replaced.status, 3);
+    assert.match(replaced.stderr, /ARTIFACT_CONTENT_MISMATCH/);
+    assert.equal(existsSync(output), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a literal U+FFFD must match its committed bytes, including on retry", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-utf8-"));
+  try {
+    const spec = path.join(root, "spec.json");
+    writeFileSync(spec, JSON.stringify(cloneSpec({ title: "Before \uFFFD after" })));
+    const { checkout, coordinate } = artifactFixture(root, spec);
+    const file = path.join(checkout, MANIFEST);
+    const expected = readFileSync(file);
+    const offset = expected.indexOf("\uFFFD");
+    assert.ok(offset >= 0);
+    // An incomplete four-byte sequence also decodes to one U+FFFD. Even the lengths match.
+    const changed = Buffer.from(expected);
+    changed.set([0xf0, 0x9f, 0x92], offset);
+    assert.notDeepEqual(changed, expected);
+    assert.equal(changed.toString("utf8"), expected.toString("utf8"));
+    writeFileSync(file, changed);
+    const different = `${REPOSITORY}@${commit(checkout)}:${MANIFEST}`;
+
+    const output = path.join(root, "output");
+    const state = path.join(root, "state");
+    const registry = path.join(state, "workbench-registry.json");
+    const args = ["--state-dir", state, "--projects-dir", output, "--artifact-checkout", checkout, "--deployment-manifest"];
+    const rejected = runCli([...args, different], spec);
+    assert.equal(rejected.status, 3, rejected.stderr);
+    assert.match(rejected.stderr, /ARTIFACT_CONTENT_MISMATCH/);
+    assert.equal(existsSync(output), false);
+    assert.equal(existsSync(registry), false);
+
+    // Recover with the exact pinned bytes even though HEAD still has invalid UTF-8.
+    const recovered = successfulCli([...args, coordinate], spec);
+    assert.equal(recovered.itOpsFragmentsWritten, true);
+    assert.deepEqual(readFileSync(path.join(output, MANIFEST)), expected);
+    const binding = readFileSync(registry);
+    const fragments = readFileSync(path.join(output, FRAGMENTS));
+    assert.equal(JSON.parse(fragments).serviceEntry.deployment_manifest, coordinate);
+    const retry = runCli([...args, different], spec);
+    assert.equal(retry.status, 3);
+    assert.match(retry.stderr, /ARTIFACT_CONTENT_MISMATCH/);
+    assert.deepEqual(readFileSync(registry), binding);
+    assert.deepEqual(readFileSync(path.join(output, MANIFEST)), expected);
+    assert.deepEqual(readFileSync(path.join(output, FRAGMENTS)), fragments);
+    assert.equal(successfulCli([...args, coordinate], spec).budgetDelta, 0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("missing blobs and commits stay missing even with a local promisor remote", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "wb-offline-"));
+  try {
+    const { checkout, artifactCommit, coordinate } = artifactFixture(root);
+    const partial = path.join(root, "partial");
+    git(checkout, ["config", "uploadpack.allowFilter", "true"]);
+    git(root, ["clone", "--quiet", "--no-local", "--no-checkout", "--filter=blob:none", "--origin", "local", checkout, partial]);
+    git(partial, ["remote", "add", "origin", REPOSITORY]);
+    const blob = git(checkout, ["rev-parse", `${artifactCommit}:${MANIFEST}`]);
+    writeFileSync(path.join(checkout, "README.md"), "Later local revision\n");
+    const later = commit(checkout);
+    const output = path.join(root, "output");
+    const state = path.join(root, "state");
+    const args = ["--state-dir", state, "--projects-dir", output, "--artifact-checkout", partial, "--deployment-manifest"];
+    const missing = (oid) => spawnSync("git", ["--no-lazy-fetch", "-C", partial, "cat-file", "-e", oid]).status === 1;
+    for (const [oid, reference] of [[blob, coordinate], [later, `${REPOSITORY}@${later}:${MANIFEST}`]]) {
+      assert.ok(missing(oid));
+      const run = runCli([...args, reference]);
+      assert.equal(run.status, 3, run.stderr);
+      assert.match(run.stderr, /ARTIFACT_SOURCE_UNAVAILABLE/);
+      assert.ok(missing(oid));
+      assert.equal(existsSync(output), false);
+      assert.equal(existsSync(path.join(state, "workbench-registry.json")), false);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

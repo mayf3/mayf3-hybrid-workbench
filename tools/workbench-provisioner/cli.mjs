@@ -18,6 +18,7 @@
  * domain bindings before provisioning.
  * Exit codes: 0 success, 2 invalid usage, 3 rejected spec (fail-closed).
  */
+import { Buffer } from "node:buffer";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -142,13 +143,16 @@ function verifyCommittedManifest(reference, checkout, expectedBytes) {
   let origin;
   let committedBytes;
   try {
-    const options = { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] };
-    origin = execFileSync("git", ["-C", checkout, "remote", "get-url", "origin"], options).trim();
-    const objectType = execFileSync("git", ["-C", checkout, "cat-file", "-t", source.commit], options).trim();
+    const readGit = (...args) => execFileSync("git", [
+      "--no-lazy-fetch", "--no-replace-objects", "-C", checkout, ...args,
+    ], { stdio: ["ignore", "pipe", "pipe"] });
+    origin = readGit("remote", "get-url", "origin").toString("utf8").trim();
+    const objectType = readGit("cat-file", "-t", source.commit).toString("utf8").trim();
     if (objectType !== "commit") {
       throw new WorkbenchProvisionError("ARTIFACT_REVISION_NOT_COMMIT", "deployment manifest revision must identify a commit object");
     }
-    committedBytes = execFileSync("git", ["-C", checkout, "show", `${source.commit}:${source.path}`], options);
+    // UTF-8 decoding can turn distinct byte sequences into the same U+FFFD.
+    committedBytes = readGit("cat-file", "blob", `${source.commit}:${source.path}`);
   } catch (error) {
     if (error instanceof WorkbenchProvisionError) throw error;
     throw new WorkbenchProvisionError("ARTIFACT_SOURCE_UNAVAILABLE", "artifact checkout must have an origin and contain the pinned project manifest; no network fetch is performed");
@@ -160,7 +164,7 @@ function verifyCommittedManifest(reference, checkout, expectedBytes) {
   if (repository !== source.repository) {
     throw new WorkbenchProvisionError("ARTIFACT_REPOSITORY_MISMATCH", "artifact checkout origin does not match the explicit deployment manifest repository");
   }
-  if (committedBytes !== expectedBytes) {
+  if (!committedBytes.equals(expectedBytes)) {
     throw new WorkbenchProvisionError("ARTIFACT_CONTENT_MISMATCH", "the pinned project manifest bytes do not match this generated manifest");
   }
 }
@@ -170,7 +174,7 @@ function verifyCommittedManifest(reference, checkout, expectedBytes) {
 function writeProjectArtifacts(rootDir, result, { deploymentManifest, artifactCheckout } = {}) {
   const dir = path.join(path.resolve(rootDir), `projects/${result.manifest.businessKey}`);
   const manifest = buildProjectManifest(result);
-  const manifestBytes = `${JSON.stringify(canonicalJson(manifest), null, 2)}\n`;
+  const manifestBytes = Buffer.from(`${JSON.stringify(canonicalJson(manifest), null, 2)}\n`, "utf8");
   let fragments;
   if (deploymentManifest !== undefined) {
     fragments = buildItOpsRegistryFragments(result, { deploymentManifest });
