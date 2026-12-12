@@ -8,6 +8,25 @@ The workbench uses seven components: Button, TextField, SelectField, Dialog, Tab
 
 ## Workspace usage
 
+This directory is the **Hybrid workbench's local component copy**. The shared
+component source provider is
+[`mayf3/mayf3-visual-system/packages/react`](https://github.com/mayf3/mayf3-visual-system/tree/9154df48fd406d2627f3c786f39ff03a2340036d/packages/react).
+Hybrid owns its demo integration and local changes; this copy is not a second
+release of the provider package. Its own source baseline is
+[`mayf3/mayf3-hybrid-workbench@21ef42b…:packages/react`](https://github.com/mayf3/mayf3-hybrid-workbench/tree/21ef42bd6ab6a58a24307477608eb0c47ee8c612/packages/react).
+
+Both trees currently declare `@mayf3/ui-react@0.1.0`, but they are not
+interchangeable: the provider also exports `./sky-air.css`, while this copy
+does not. The original upstream commit of this copy is not locked here; do
+not substitute the provider's current HEAD as its historical origin. The
+package is marked `private: true` to prevent publishing this local copy under
+the shared name. Workspace imports and the existing version stay unchanged.
+
+When explicitly adopting source from either tree, record the repository, full
+commit, `packages/react` path and the checksum of the selected package/archive.
+Keep the consumer's current lock until it approves an upgrade. A package name
+and version alone do not identify these source snapshots.
+
 Peer requirements: `react` / `react-dom` `>=18.2 <20`, `react-aria-components` `>=1.12 <2`.
 
 Import the styles once at the application entry point, **after** the theme CSS:

@@ -18,7 +18,7 @@
     "criticality": "P2",
     "datastore_ids": [],
     "dependency_service_ids": [],
-    "deployment_manifest": "mayf3/mayf3-hybrid-workbench@b7c7863b4450319748510a01aa706be4bcb23d9d:projects/workflow-ops",
+    "deployment_manifest": "mayf3/mayf3-hybrid-workbench@21ef42bd6ab6a58a24307477608eb0c47ee8c612:projects/workflow-ops/workbench.manifest.json",
     "deployment_method": "static-files",
     "environment": "PRODUCTION",
     "healthcheck": "/w/workflow-ops",
