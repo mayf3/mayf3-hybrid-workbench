@@ -105,7 +105,7 @@
         "sourceRepo",
         "sourceCommit"
       ],
-      "description": "Source traceability metadata for the specification.",
+      "description": "Declared input/source traceability for the specification. This is separate from the location of generated artifacts.",
       "properties": {
         "sourceRepo": {
           "type": "string",
@@ -115,7 +115,7 @@
         "sourceCommit": {
           "type": "string",
           "pattern": "^[0-9a-f]{40}$",
-          "description": "Full git commit SHA the specification was authored at."
+          "description": "Full git commit SHA of the declared source revision used for this specification. It is not a generated artifact commit and must not be used as a deployment manifest location without independent verification."
         },
         "declaredAt": {
           "type": "string",
