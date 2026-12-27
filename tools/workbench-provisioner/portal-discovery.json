@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "workbench-portal-discovery-v1",
+  "audience": "agents",
+  "scope": "consumer-workspace",
+  "optional": true,
+  "guide": "README.md#check-the-consumers-portal-first",
+  "sources": [
+    { "kind": "workspace-instructions" },
+    { "kind": "workspace-file", "name": "WORKBENCHES.md" },
+    { "kind": "environment-hint", "name": "WORKBENCH_PORTAL_INDEX" }
+  ],
+  "compare": ["id", "aliases", "primaryKey", "alsoOwns", "role", "deliverable", "handoffs"],
+  "prefer": ["reuse", "extend", "connect", "create-and-register"],
+  "onUnavailable": "coverage-unknown",
+  "requireReadbackForRegistration": true
+}

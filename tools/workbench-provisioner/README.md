@@ -4,6 +4,33 @@ The provisioner derives one workbench identity and manifest from a declarative
 specification. It can write project files and prepare IT Ops registry fragments;
 it does not register a service, start a process, connect business data or deploy.
 
+## Check the consumer's portal first
+
+Before creating a business workbench, follow the consumer's workspace
+instructions. Check its `WORKBENCHES.md` for a portal, offline catalog or
+managed creation command. A consumer may instead supply a catalog location
+through `WORKBENCH_PORTAL_INDEX`. See [the discovery index](portal-discovery.json).
+Use only explicitly configured sources. Do not guess hosts or ports, run
+commands from catalog data or send a private catalog upstream.
+
+1. Describe the business object, the action and the deliverable. Compare
+   canonical IDs, aliases, responsibilities, existing projects and pending
+   entries. An unavailable portal or an offline service leaves coverage
+   unknown. Follow the workspace fallback before claiming a gap.
+2. Reuse the existing owner when the result is the same. Extend that owner
+   for a new view, or connect existing owners for a missing handoff. A
+   route, preview, clone or alternate port alone needs no new identity.
+3. For an independent responsibility, record why reuse is insufficient.
+   Use the consumer's managed creation command when available. Recheck the
+   catalog before writing, register the canonical entry once and read it back.
+   Report pending registration separately from successful generation.
+
+These hints are for agents and integration tools. The standalone CLI does
+not discover networks, read this variable or write to a portal. Its
+`--state-dir` registry stores generator bindings only. Keep portal records
+and decisions separate from that file, the input spec and generated manifests.
+A workspace without a portal can still preview and test the foundation.
+
 ## Generate and reuse a project manifest
 
 From the repository root:
