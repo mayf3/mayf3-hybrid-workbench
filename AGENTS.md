@@ -1,5 +1,12 @@
 # UI Foundation Agent Contract
 
+Before proposing or creating a workbench, look for the consumer's portal in
+its workspace instructions or `WORKBENCHES.md`. Follow the
+[discovery index](tools/workbench-provisioner/portal-discovery.json) and
+[reuse procedure](tools/workbench-provisioner/README.md#check-the-consumers-portal-first).
+When a consumer has a managed creation entry point, use it before generating
+files. Keep consumer addresses, inventories and receipts outside this repository.
+
 Before editing UI:
 1. Read this file, `docs/design-principles.md`, `docs/agent-contract.md`, and `registry/components.json`.
 2. Inspect the consumer's current DOM, styles, layout, interaction states, and tests. Do not infer from screenshots alone.
