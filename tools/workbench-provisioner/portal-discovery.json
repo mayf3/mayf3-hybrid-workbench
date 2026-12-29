@@ -3,6 +3,7 @@
   "audience": "agents",
   "scope": "consumer-workspace",
   "optional": true,
+  "exampleImplementation": "https://github.com/mayf3/mayf3-workbench-portal",
   "guide": "README.md#check-the-consumers-portal-first",
   "sources": [
     { "kind": "workspace-instructions" },

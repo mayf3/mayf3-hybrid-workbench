@@ -31,6 +31,14 @@ not discover networks, read this variable or write to a portal. Its
 and decisions separate from that file, the input spec and generated manifests.
 A workspace without a portal can still preview and test the foundation.
 
+For an optional implementation, see [Workbench Portal](https://github.com/mayf3/mayf3-workbench-portal).
+Its CLI compares a request with the consumer's catalog before running this
+generator against a reviewed spec. It validates the generated manifest,
+registers the board and reads it back. Start with its fictional example or
+an empty directory. See the [Hybrid walkthrough](https://github.com/mayf3/mayf3-workbench-portal/blob/main/docs/hybrid.md)
+and [Agent Skill](https://github.com/mayf3/mayf3-workbench-portal/tree/main/skills/workbench-portal).
+No account, shared catalog or change to this generator is required.
+
 ## Generate and reuse a project manifest
 
 From the repository root:
