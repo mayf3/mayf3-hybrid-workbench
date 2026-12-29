@@ -2,6 +2,8 @@
 
 > **准备新增工作台？** 先读使用方工作区的 `WORKBENCHES.md` 或 Agent 指引，找到工作台门户。按职责和交付物查重，优先复用、扩展或补交接。需要独立工作台时走使用方的登记流程。参阅[门户发现索引](tools/workbench-provisioner/portal-discovery.json)和[操作约定](tools/workbench-provisioner/README.md#check-the-consumers-portal-first)。本仓库可独立用于预览和测试。
 
+还没有门户？可以用 [Workbench Portal](https://github.com/mayf3/mayf3-workbench-portal) 在本地试用虚构示例，或创建空目录。它提供查重、调用本仓库生成器、自动登记和回读，以及配套的 [Agent Skill](https://github.com/mayf3/mayf3-workbench-portal/tree/main/skills/workbench-portal)。已有门户的团队继续使用自己的登记流程。
+
 一个可交互的 Agent 工作台原型。Hybrid Refinement 将当前执行、人工审批、任务列表和活动记录放在同一工作区，以冷白底板、局部天蓝、接触阴影和无外框指标区组织页面。
 
 ![Mayf3 Hybrid 工作台桌面预览，左侧为导航，中间为当前执行，右侧为人工审批](docs/preview/hybrid-desktop.png)
